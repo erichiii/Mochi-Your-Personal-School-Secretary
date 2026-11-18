@@ -1,91 +1,97 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import useStore from '../../app/store/useStore'
 import ModuleSidebar from './components/ModuleSidebar'
 import EditorPane from './components/EditorPane'
 import NotesOverview from './components/NotesOverview'
+import { findFolderId, findNotebookId, migrateLegacyWorkspace, notesPath, saveLastWorkspacePath } from './notesPaths'
 
-const NOTES_WORKSPACE_STORAGE_KEY = 'mochi.notes.workspaceNotebookId'
+migrateLegacyWorkspace()
 
-const readSavedWorkspace = () => {
-  try {
-    const savedValue = window.localStorage.getItem(NOTES_WORKSPACE_STORAGE_KEY)
-    if (!savedValue) return null
-    const savedWorkspace = JSON.parse(savedValue)
-    // Support the notebook-only value stored by earlier versions.
-    return typeof savedWorkspace === 'object' && savedWorkspace !== null
-      ? savedWorkspace
-      : { notebookId: savedWorkspace, noteId: null, folderId: null }
-  } catch {
-    return null
-  }
+const parseId = (value) => {
+  if (value == null) return null
+  const id = Number(value)
+  return Number.isInteger(id) && id > 0 ? id : NaN
 }
 
 export default function NotesPage() {
-  const { activeNoteId, loadNotes, loadSubjects, setActiveNote, setSubjectFilter } = useStore()
-  const location = useLocation()
-  const routeNotebookId = location.state?.notebookId ?? null
-  const savedWorkspace = readSavedWorkspace()
-  const initialWorkspace = routeNotebookId === null
-    ? savedWorkspace
-    : { notebookId: routeNotebookId, noteId: null, folderId: location.state?.folderId ?? null }
-  const [workspace, setWorkspace] = useState(initialWorkspace)
-  const [showWorkspace, setShowWorkspace] = useState(Boolean(initialWorkspace?.notebookId))
-  const [workspaceReady, setWorkspaceReady] = useState(!initialWorkspace?.notebookId)
+  const params = useParams()
+  const navigate = useNavigate()
+  const notebookId = parseId(params.notebookId)
+  const noteId = parseId(params.noteId)
 
-  useEffect(() => {
-    if (!showWorkspace || !workspace?.notebookId) return undefined
-    let cancelled = false
+  if (Number.isNaN(notebookId) || Number.isNaN(noteId)) return <Navigate to="/notes" replace />
 
-    const restoreWorkspace = async () => {
-      setWorkspaceReady(false)
-      await Promise.all([loadNotes(), loadSubjects()])
-      if (cancelled) return
-
-      const savedNoteExists = workspace.noteId !== null && useStore.getState().notes.some((note) => note.id === workspace.noteId)
-      setSubjectFilter(workspace.notebookId)
-      setActiveNote(savedNoteExists ? workspace.noteId : null)
-      setWorkspaceReady(true)
-    }
-
-    restoreWorkspace()
-    return () => { cancelled = true }
-  }, [showWorkspace, workspace?.notebookId, workspace?.noteId, loadNotes, loadSubjects, setActiveNote, setSubjectFilter])
-
-  useEffect(() => {
-    if (!showWorkspace || !workspace?.notebookId || !workspaceReady) return
-    window.localStorage.setItem(NOTES_WORKSPACE_STORAGE_KEY, JSON.stringify({ ...workspace, noteId: activeNoteId }))
-  }, [activeNoteId, showWorkspace, workspace, workspaceReady])
-
-  const openWorkspace = (notebookId, folderId = null, noteId = null) => {
-    const nextNotebookId = notebookId ?? null
-    setShowWorkspace(true)
-    setWorkspaceReady(false)
-    if (nextNotebookId === null) {
-      setWorkspace(null)
-      window.localStorage.removeItem(NOTES_WORKSPACE_STORAGE_KEY)
-    } else {
-      const nextWorkspace = { notebookId: nextNotebookId, folderId, noteId }
-      setWorkspace(nextWorkspace)
-      window.localStorage.setItem(NOTES_WORKSPACE_STORAGE_KEY, JSON.stringify(nextWorkspace))
-    }
+  if (notebookId === null) {
+    return <NotesOverview onOpenWorkspace={(nextNotebookId, nextNoteId = null) => navigate(notesPath(nextNotebookId, nextNoteId))} />
   }
+
+  return <NotesWorkspace notebookId={notebookId} noteId={noteId} />
+}
+
+function NotesWorkspace({ notebookId, noteId }) {
+  const navigate = useNavigate()
+  const { activeNoteId, subjects, loadNotes, loadSubjects, setActiveNote, setSubjectFilter } = useStore()
+  const [loaded, setLoaded] = useState(false)
+  // Which URL (notebook:note) has been applied to the store. Until it matches, store changes are not written back.
+  const appliedUrlKey = useRef(null)
+  const urlKey = `${notebookId}:${noteId}`
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([loadNotes(), loadSubjects()]).then(() => { if (!cancelled) setLoaded(true) })
+    return () => { cancelled = true }
+  }, [loadNotes, loadSubjects])
+
+  const notebookExists = subjects.some((subject) => subject.id === notebookId)
+
+  // URL → store: open the notebook and page named in the URL.
+  useEffect(() => {
+    if (!loaded || !notebookExists) return
+    const { notes, subjects: allSubjects } = useStore.getState()
+    const note = noteId == null ? null : notes.find((n) => n.id === noteId) ?? null
+    const noteNotebookId = note ? findNotebookId(allSubjects, note.subjectId) : null
+
+    if (note && noteNotebookId != null && noteNotebookId !== notebookId) {
+      // The page lives in another notebook (e.g. a linked resource); open it there.
+      navigate(notesPath(noteNotebookId, note.id), { replace: true })
+      return
+    }
+    appliedUrlKey.current = urlKey
+    setSubjectFilter(notebookId)
+    setActiveNote(note && noteNotebookId === notebookId ? note.id : null)
+    saveLastWorkspacePath(notesPath(notebookId, note && noteNotebookId === notebookId ? note.id : null))
+  }, [loaded, notebookExists, notebookId, noteId, urlKey, navigate, setActiveNote, setSubjectFilter])
+
+  // Store → URL: when a page is opened, created or deleted inside the workspace, update the address.
+  const syncUrlToActiveNote = useEffectEvent((nextNoteId) => {
+    if (appliedUrlKey.current !== urlKey || nextNoteId === noteId) return
+    const { notes, subjects: allSubjects } = useStore.getState()
+    const note = nextNoteId == null ? null : notes.find((n) => n.id === nextNoteId)
+    const targetNotebookId = (note && findNotebookId(allSubjects, note.subjectId)) ?? notebookId
+    // A page that vanished (deleted) replaces the history entry; opening a page adds one, so Back returns to it.
+    navigate(notesPath(targetNotebookId, nextNoteId), { replace: nextNoteId == null })
+  })
+  useEffect(() => { syncUrlToActiveNote(activeNoteId) }, [activeNoteId])
+
+  useEffect(() => {
+    if (loaded && !notebookExists) saveLastWorkspacePath(null)
+  }, [loaded, notebookExists])
+
+  if (!loaded) {
+    return <div className="flex h-full items-center justify-center" aria-busy="true" aria-label="Opening your notes" />
+  }
+
+  if (!notebookExists) return <Navigate to="/notes" replace />
 
   const returnToOverview = () => {
-    setShowWorkspace(false)
-    setWorkspaceReady(true)
+    // Stop store → URL syncing first, or clearing the open page would navigate back into this notebook.
+    appliedUrlKey.current = null
+    saveLastWorkspacePath(null)
     setActiveNote(null)
-    setSubjectFilter(workspace?.folderId ?? null)
-    window.localStorage.removeItem(NOTES_WORKSPACE_STORAGE_KEY)
-  }
-
-  if (!showWorkspace) {
-    return <NotesOverview onOpenWorkspace={openWorkspace} />
-  }
-
-  if (!workspaceReady) {
-    return <div className="flex h-full items-center justify-center" aria-busy="true" aria-label="Restoring your notes" />
+    setSubjectFilter(findFolderId(subjects, notebookId))
+    navigate('/notes')
   }
 
   return (
@@ -96,8 +102,8 @@ export default function NotesPage() {
         </button>
       </div>
       <div className="flex min-h-0 flex-1">
-        <ModuleSidebar notebookId={workspace?.notebookId} />
-        <EditorPane notebookId={workspace?.notebookId} />
+        <ModuleSidebar notebookId={notebookId} />
+        <EditorPane notebookId={notebookId} />
       </div>
     </div>
   )

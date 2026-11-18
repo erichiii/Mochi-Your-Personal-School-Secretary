@@ -107,7 +107,7 @@ A primer is a structured overview containing:
 Document:
 ${text}
 
-IMPORTANT: Output clean Markdown only. Start with your first heading — no greeting, no preamble. In markdown tables, escape any pipe character used as mathematical notation with a backslash (write d\|n, not d|n).`,
+IMPORTANT: Output clean Markdown only. Start with your first heading — no greeting, no preamble. In markdown tables, escape any pipe character used as mathematical notation with a backslash (write d\\|n, not d|n).`,
 
   reviewer: (text, extra) => `You are Mochi, a warm and helpful student secretary.
 Respond in clean Markdown. No preamble. No greeting. Start directly with content.
@@ -123,7 +123,7 @@ Include:
 Document:
 ${text}
 
-IMPORTANT: Output clean Markdown only. Start with your first heading — no greeting, no preamble. In markdown tables, escape any pipe character used as mathematical notation with a backslash (write d\|n, not d|n).`,
+IMPORTANT: Output clean Markdown only. Start with your first heading — no greeting, no preamble. In markdown tables, escape any pipe character used as mathematical notation with a backslash (write d\\|n, not d|n).`,
 
   test: (text, extra) => `You are Mochi, a warm and helpful student secretary.
 Respond in clean Markdown. No preamble. No greeting. Start directly with content.
@@ -148,7 +148,7 @@ Do not skip or summarize — capture everything relevant.
 Document:
 ${text}
 
-IMPORTANT: Output clean Markdown only. Start with your first heading — no greeting, no preamble. In markdown tables, escape any pipe character used as mathematical notation with a backslash (write d\|n, not d|n).`,
+IMPORTANT: Output clean Markdown only. Start with your first heading — no greeting, no preamble. In markdown tables, escape any pipe character used as mathematical notation with a backslash (write d\\|n, not d|n).`,
 }
 
 const normaliseStudyExtraction = (value) => ({
@@ -313,8 +313,6 @@ export const generateStudyPlan = async ({ examName, examDate, scheduleItems = []
     const today   = new Date()
     const examDay = new Date(examDate)
 
-    const toLocalStr = (d) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
     const daysUntil = Math.max(1, Math.round((examDay - today) / 86_400_000))
     const planDays  = Math.min(daysUntil, 14)

@@ -3,51 +3,11 @@ import {
   Sparkles, BookOpen, Brain, FileText, Upload, X,
   AlertCircle, Loader2, FileUp, Layers,
 } from 'lucide-react'
-import * as pdfjsLib from 'pdfjs-dist'
-import { marked } from 'marked'
-import katex from 'katex'
 import { cleanStudySource, generateNotes, generateFlashcards } from '../../../shared/lib/gemini'
 import useStore from '../../../app/store/useStore'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
-
-marked.use({ gfm: true, breaks: false })
-
-// Escape bare | inside table cells so markdown doesn't split them as column separators.
-// Targets | that appear within $...$ math or **...** bold spans on table rows.
-const fixTablePipes = (markdown) =>
-  markdown.split('\n').map((line) => {
-    // Only process lines that look like table data rows (start/end with |, not separator lines)
-    if (!line.trim().startsWith('|') || /^\|[\s|:-]+\|$/.test(line.trim())) return line
-    // Within each cell segment, escape | that sit inside $...$ or **...**
-    return line.replace(/(\$[^$\n]*?\$|\*\*[^*\n]*?\*\*)/g, (match) =>
-      match.replace(/(?<!\\)\|/g, '\\|')
-    )
-  }).join('\n')
-
-export const parseMarkdownWithMath = (markdown) => {
-  const slots = []
-  const reserve = (tex, display) => {
-    const idx = slots.length
-    try {
-      slots.push(katex.renderToString(tex.trim(), { displayMode: display, throwOnError: false }))
-    } catch {
-      slots.push(display ? `$$${tex}$$` : `$${tex}$`)
-    }
-    return `\x02MATH${idx}\x03`
-  }
-
-  let result = fixTablePipes(markdown)
-    .replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => reserve(tex, true))
-    .replace(/\$([^$\n]+?)\$/g, (_, tex) => reserve(tex, false))
-
-  let html = marked.parse(result)
-  return html.replace(/\x02MATH(\d+)\x03/g, (_, i) => slots[+i])
-}
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).href
+import { extractPdfText } from '../../../shared/lib/files'
+import { parseMarkdownWithMath } from '../../../shared/lib/markdown'
 
 const MODES = [
   {
@@ -79,22 +39,10 @@ const MODES = [
   },
 ]
 
-export const extractPdfText = async (file) => {
-  const arrayBuffer = await file.arrayBuffer()
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
-  const pages = []
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i)
-    const content = await page.getTextContent()
-    pages.push(content.items.map((item) => item.str).join(' '))
-  }
-  return pages.join('\n\n')
-}
-
-export default function AIPanel({ editor, noteId, onClose, initialMode = 'primer', onNotesGenerated }) {
+export default function AIPanel({ editor, noteId, initialMode = 'primer', onNotesGenerated }) {
   const { createFlashcard, notes, decks, loadDecks, updateNote } = useStore()
 
-  const [mode, setMode] = useState('primer')
+  const [mode, setMode] = useState(initialMode)
   const [customInstructions, setCustomInstructions] = useState('')
   const [insertMode, setInsertMode] = useState('replace') // 'replace' | 'append'
   const [loading, setLoading] = useState(false)
@@ -109,8 +57,7 @@ export default function AIPanel({ editor, noteId, onClose, initialMode = 'primer
   const [confirmReplace, setConfirmReplace] = useState(false)
   const fileRef = useRef()
 
-  useEffect(() => { loadDecks() }, [])
-  useEffect(() => { setMode(initialMode) }, [initialMode])
+  useEffect(() => { loadDecks() }, [loadDecks])
 
   const getSourceText = () => {
     if (uploadedFiles.length > 0) return uploadedFiles.map((f) => f.text).join('\n\n---\n\n')
@@ -152,7 +99,6 @@ export default function AIPanel({ editor, noteId, onClose, initialMode = 'primer
   }
 
   const removeFile = (name) => setUploadedFiles((prev) => prev.filter((f) => f.name !== name))
-  const clearFiles = () => setUploadedFiles([])
 
   const generateNotesIntoEditor = async () => {
     const text = getSourceText()

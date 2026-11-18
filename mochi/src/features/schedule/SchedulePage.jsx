@@ -135,7 +135,7 @@ export default function SchedulePage() {
   useEffect(() => {
     loadSchedule()
     loadScheduleSections()
-  }, [])
+  }, [loadSchedule, loadScheduleSections])
 
   useEffect(() => {
     if (!showGenerator) return undefined

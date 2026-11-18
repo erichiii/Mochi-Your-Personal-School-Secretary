@@ -1,44 +1,14 @@
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, useMemo } from 'react'
 import {
   Layers, Plus, X, ChevronLeft, ChevronRight,
   Shuffle, Pencil, Trash2, RotateCcw,
   Sparkles, Loader2, Upload, FileUp, AlertCircle,
   Check, ThumbsDown, ThumbsUp, Target,
 } from 'lucide-react'
-import * as pdfjsLib from 'pdfjs-dist'
 import useStore from '../../app/store/useStore'
 import { generateFlashcards } from '../../shared/lib/gemini'
 import ConfirmModal from '../../shared/components/ConfirmModal'
-
-pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.min.mjs',
-  import.meta.url
-).href
-
-const extractPdfText = async (file) => {
-  const arrayBuffer = await file.arrayBuffer()
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
-  const pages = []
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i)
-    const content = await page.getTextContent()
-    pages.push(content.items.map((item) => item.str).join(' '))
-  }
-  return pages.join('\n\n')
-}
-
-const readTextFile = (file) =>
-  new Promise((resolve) => {
-    const reader = new FileReader()
-    reader.onload = (ev) => resolve(ev.target.result)
-    reader.readAsText(file)
-  })
-
-const extractNoteText = (html) => {
-  const div = document.createElement('div')
-  div.innerHTML = html || ''
-  return div.textContent || div.innerText || ''
-}
+import { extractHtmlText as extractNoteText, extractPdfText, readTextFile } from '../../shared/lib/files'
 
 // ── Card form modal ────────────────────────────────────────────
 function CardFormModal({ decks, initial, defaultDeckId, onSave, onClose }) {
@@ -265,7 +235,7 @@ export default function FlashcardsPage() {
   useEffect(() => {
     loadFlashcards()
     loadNotes()
-  }, [])
+  }, [loadFlashcards, loadNotes])
 
   // ── Derived cards ─────────────────────────────────────────
   const deckCards = useMemo(() => {
@@ -275,7 +245,10 @@ export default function FlashcardsPage() {
 
   const displayCards = reviewCards ?? shuffledCards ?? deckCards
 
-  useEffect(() => {
+  // Reset the study session when a different deck is opened.
+  const [sessionDeckId, setSessionDeckId] = useState(activeDeckId)
+  if (sessionDeckId !== activeDeckId) {
+    setSessionDeckId(activeDeckId)
     setCurrentIndex(0)
     setFlipped(false)
     setShuffledCards(null)
@@ -286,7 +259,7 @@ export default function FlashcardsPage() {
     setAiError('')
     setAiSuccess(0)
     setAiExpanded(false)
-  }, [activeDeckId])
+  }
 
   const card = displayCards[currentIndex] ?? null
   const total = displayCards.length
@@ -336,37 +309,30 @@ export default function FlashcardsPage() {
     setCurrentIndex(0); setFlipped(false); setCompleted(false); setResults({})
   }
 
-  // ── Keyboard controls (liveRef pattern) ──────────────────
-  const liveRef = useRef({})
-  liveRef.current = {
-    flipped, setFlipped,
-    completed, total,
-    trackMode,
-    goNext, goPrev, markCard,
-  }
+  // ── Keyboard controls ─────────────────────────────────────
+  // useEffectEvent always sees the latest state, so the listener is attached once.
+  const onStudyKey = useEffectEvent((e) => {
+    const tag = e.target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    if (completed || total === 0) return
+
+    if (e.key === ' ') {
+      e.preventDefault()
+      setFlipped((v) => !v)
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      if (trackMode) markCard('correct')
+      else goNext()
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      if (trackMode) markCard('incorrect')
+      else goPrev()
+    }
+  })
 
   useEffect(() => {
-    const handler = (e) => {
-      const tag = e.target?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
-      const r = liveRef.current
-      if (r.completed || r.total === 0) return
-
-      if (e.key === ' ') {
-        e.preventDefault()
-        r.setFlipped((v) => !v)
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault()
-        if (r.trackMode) r.markCard('correct')
-        else r.goNext()
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault()
-        if (r.trackMode) r.markCard('incorrect')
-        else r.goPrev()
-      }
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
+    window.addEventListener('keydown', onStudyKey)
+    return () => window.removeEventListener('keydown', onStudyKey)
   }, [])
 
   // ── AI handlers ───────────────────────────────────────────
@@ -385,7 +351,7 @@ export default function FlashcardsPage() {
   }
 
   const handleAiGenerate = async () => {
-    let text = ''
+    let text
     if (aiSourceTab === 'note') {
       const note = notes.find((n) => n.id === Number(aiNoteId))
       if (!note) { setAiError('Select a note first.'); return }

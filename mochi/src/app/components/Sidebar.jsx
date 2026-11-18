@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
-import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, House, Moon, NotebookText, StickyNote, Sun } from 'lucide-react'
+import { Link, useLocation } from 'react-router-dom'
+import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, DatabaseBackup, House, Moon, NotebookText, StickyNote, Sun } from 'lucide-react'
 import useStore from '../store/useStore'
 import mochiLogo from '../../assets/mascots/mochi-logo.png'
+import { readLastWorkspacePath } from '../../features/notes/notesPaths'
+import BackupModal from './BackupModal'
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', Icon: House },
@@ -13,9 +15,14 @@ const NAV = [
 
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
+  const [backupOpen, setBackupOpen] = useState(false)
   const theme = useStore((s) => s.theme)
   const toggleTheme = useStore((s) => s.toggleTheme)
   const createStickyNote = useStore((s) => s.createStickyNote)
+  const { pathname } = useLocation()
+  const isSectionActive = (to) => pathname === to || pathname.startsWith(`${to}/`)
+  // Notes reopens the notebook you were last in; "Back to notes" clears it.
+  const linkTarget = (to) => (to === '/notes' ? readLastWorkspacePath() || to : to)
 
   const itemStyle = (isActive) => ({
     background: isActive ? 'var(--mochi-cream)' : 'transparent',
@@ -53,16 +60,17 @@ export default function Sidebar() {
       </button>
 
       <nav className="flex flex-col gap-2 px-3 pt-5 flex-1 overflow-y-auto overflow-x-hidden" aria-label="Main navigation">
-        {NAV.map(({ to, label, Icon }) => (
-          <NavLink key={to} to={to} title={collapsed ? label : undefined}>
-            {({ isActive }) => (
+        {NAV.map(({ to, label, Icon }) => {
+          const isActive = isSectionActive(to)
+          return (
+            <Link key={to} to={linkTarget(to)} title={collapsed ? label : undefined} aria-current={isActive ? 'page' : undefined}>
               <div className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" data-active={isActive || undefined} style={{ padding: collapsed ? '12px 0' : '12px 18px', justifyContent: collapsed ? 'center' : 'flex-start', ...itemStyle(isActive) }}>
                 <Icon size={24} strokeWidth={2.3} className="flex-shrink-0" />
                 {!collapsed && <span className="sidebar-label truncate">{label}</span>}
               </div>
-            )}
-          </NavLink>
-        ))}
+            </Link>
+          )
+        })}
       </nav>
 
       <div className="flex flex-col gap-2 px-3 pb-6 pt-4 flex-shrink-0" style={{ borderTop: '2px solid rgba(255, 255, 255, 0.62)' }}>
@@ -70,11 +78,16 @@ export default function Sidebar() {
           <StickyNote size={24} strokeWidth={2.3} className="flex-shrink-0" />
           {!collapsed && <span className="sidebar-label">Sticky Note</span>}
         </button>
+        <button onClick={() => setBackupOpen(true)} title="Backup & restore" className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '12px 0' : '12px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
+          <DatabaseBackup size={24} strokeWidth={2.3} className="flex-shrink-0" />
+          {!collapsed && <span className="sidebar-label">Backup</span>}
+        </button>
         <button onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '12px 0' : '12px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
           {theme === 'dark' ? <Sun size={24} strokeWidth={2.3} /> : <Moon size={24} strokeWidth={2.3} />}
           {!collapsed && <span className="sidebar-label">Theme</span>}
         </button>
       </div>
+      {backupOpen && <BackupModal onClose={() => setBackupOpen(false)} />}
     </aside>
   )
 }

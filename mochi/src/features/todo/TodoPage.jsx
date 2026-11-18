@@ -33,7 +33,7 @@ export default function TodoPage() {
   const [filter, setFilter] = useState('all')
   const [mochiArrange, setMochiArrange] = useState(false)
 
-  useEffect(() => { loadTasks() }, [])
+  useEffect(() => { loadTasks() }, [loadTasks])
 
   const stats = useMemo(() => {
     const done = tasks.filter((t) => t.isDone).length

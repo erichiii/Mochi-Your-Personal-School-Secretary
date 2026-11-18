@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   BookOpen, Calendar, Check, Coffee, Loader2,
   MoreHorizontal, Pencil, Plus, Sparkles, Target,
@@ -53,11 +53,12 @@ function NewPlanForm({ subjects, notes, scheduleItems, onCreate, onCancel }) {
   const [error,     setError]     = useState('')
 
   const topLevel = subjects.filter((s) => !s.parentId)
+  const [now] = useState(() => Date.now())
 
-  const minDate = toLocalDateStr(new Date(Date.now() + 86_400_000))
+  const minDate = toLocalDateStr(new Date(now + 86_400_000))
 
   const daysLeft = examDate
-    ? Math.round((new Date(examDate + 'T00:00:00').getTime() - Date.now()) / 86_400_000)
+    ? Math.round((new Date(examDate + 'T00:00:00').getTime() - now) / 86_400_000)
     : 0
 
   const canGenerate = examName.trim() && examDate && daysLeft >= 1 && !loading
@@ -447,7 +448,7 @@ export default function StudyPlanPage() {
     createTask, loadTasks,
   } = useStore()
 
-  const [activePlanId, setActivePlanId] = useState(null)
+  const [pickedPlanId, setActivePlanId] = useState(null)
   const [showForm,     setShowForm]     = useState(false)
   const [confirmDel,   setConfirmDel]   = useState(null)
   const [hoveredId,    setHoveredId]    = useState(null)
@@ -457,14 +458,12 @@ export default function StudyPlanPage() {
     loadSubjects()
     loadNotes()
     loadSchedule()
-  }, [])
+  }, [loadStudyPlans, loadSubjects, loadNotes, loadSchedule])
 
-  // Auto-select first plan when plans load
-  useEffect(() => {
-    if (!activePlanId && !showForm && studyPlans.length > 0) {
-      setActivePlanId(studyPlans[0].id)
-    }
-  }, [studyPlans])
+  // Fall back to the newest plan when none is picked (or the picked one was deleted).
+  const activePlanId = studyPlans.some((p) => p.id === pickedPlanId)
+    ? pickedPlanId
+    : (studyPlans[0]?.id ?? null)
 
   const activePlan = studyPlans.find((p) => p.id === activePlanId) ?? null
   const planData   = activePlan ? parsePlan(activePlan.content) : null
@@ -507,10 +506,6 @@ export default function StudyPlanPage() {
   const confirmDeletePlan = async () => {
     if (!confirmDel) return
     await deleteStudyPlan(confirmDel.id)
-    if (activePlanId === confirmDel.id) {
-      const remaining = studyPlans.filter((p) => p.id !== confirmDel.id)
-      setActivePlanId(remaining[0]?.id ?? null)
-    }
     setConfirmDel(null)
   }
 

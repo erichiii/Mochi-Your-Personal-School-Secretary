@@ -44,15 +44,20 @@ export default function ResourcesPanel({ noteId, resources = [], forceOpen = fal
   const ref = useRef()
   const fileRef = useRef()
 
+  const resetForm = () => { setTab(null); setUrl(''); setUrlLabel(''); setNoteSearch('') }
+
   useEffect(() => {
     const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) { setOpen(false); resetForm() } }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  useEffect(() => { setOpen(forceOpen && !inline) }, [forceOpen, inline])
-
-  const resetForm = () => { setTab(null); setUrl(''); setUrlLabel(''); setNoteSearch('') }
+  // Follow the parent's forceOpen request whenever it (or inline) changes.
+  const [lastForceOpen, setLastForceOpen] = useState({ forceOpen, inline })
+  if (lastForceOpen.forceOpen !== forceOpen || lastForceOpen.inline !== inline) {
+    setLastForceOpen({ forceOpen, inline })
+    setOpen(forceOpen && !inline)
+  }
 
   const save = (list) => updateNote(noteId, { resources: list })
 
@@ -97,7 +102,7 @@ export default function ResourcesPanel({ noteId, resources = [], forceOpen = fal
     if (r.type === 'file') {
       const canPreview = r.mimeType?.startsWith('image/') || r.mimeType === 'application/pdf' || r.mimeType?.startsWith('text/')
       if (canPreview && r.dataUrl) {
-        const [header, b64] = r.dataUrl.split(',')
+        const [, b64] = r.dataUrl.split(',')
         const bytes = Uint8Array.from(atob(b64 ?? ''), (c) => c.charCodeAt(0))
         const blob = new Blob([bytes], { type: r.mimeType })
         const blobUrl = URL.createObjectURL(blob)

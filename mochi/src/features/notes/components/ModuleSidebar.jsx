@@ -71,7 +71,7 @@ export default function ModuleSidebar({ notebookId }) {
   return (
     <aside className="notes-module-sidebar">
       {confirmNote && <ConfirmModal
-        title={`Delete \"${confirmNote.title || 'Untitled'}\"?`}
+        title={`Delete "${confirmNote.title || 'Untitled'}"?`}
         onCancel={() => setConfirmNote(null)}
         onConfirm={async () => {
           setConfirmNote(null)

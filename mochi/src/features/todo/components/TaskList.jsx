@@ -4,7 +4,7 @@ import { Bell, Calendar, Check, Pencil, Tag, Timer, Trash2 } from 'lucide-react'
 import { computePriority, getPriorityBreakdown, priorityMeta } from '../../../shared/utils/priority'
 import useStore from '../../../app/store/useStore'
 
-export const REMINDER_OPTIONS = [
+const REMINDER_OPTIONS = [
   { label: 'No reminder',    value: null },
   { label: 'On due date',    value: 0    },
   { label: '30 min before',  value: 30   },
@@ -138,12 +138,15 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
   const [reminderPos,  setReminderPos]  = useState({ top: 0, left: 0 })
   const dateRef = useRef()
 
-  useEffect(() => {
+  // Re-sync the editable fields when the saved task changes.
+  const [syncedTask, setSyncedTask] = useState(task)
+  if (syncedTask !== task) {
+    setSyncedTask(task)
     setTitle(task.title || '')
     setCategory(task.category || '')
     setDeadline(task.deadline ? toLocalDate(task.deadline) : '')
     setNotes(task.additionalNotes || '')
-  }, [task])
+  }
 
   const save = (key, val) => onUpdate(task.id, { [key]: val })
 

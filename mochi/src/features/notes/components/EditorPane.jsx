@@ -15,7 +15,9 @@ import { BookOpen, Brain, ClipboardCheck, FilePenLine, FileText, Link2, Plus, Do
 import useStore from '../../../app/store/useStore'
 import EditorToolbar from './EditorToolbar'
 import ResourcesPanel from './ResourcesPanel'
-import AIPanel, { extractPdfText, parseMarkdownWithMath } from './AIPanel'
+import AIPanel from './AIPanel'
+import { extractPdfText } from '../../../shared/lib/files'
+import { parseMarkdownWithMath } from '../../../shared/lib/markdown'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
 import { FontSize } from '../../../shared/extensions/FontSize'
 import { cleanStudySource, generateNotes, generateVisualSuggestions } from '../../../shared/lib/gemini'
@@ -95,7 +97,8 @@ export default function EditorPane({ notebookId = null }) {
   const activeNote = notes.find((n) => n.id === activeNoteId) ?? null
 
   const [title, setTitle] = useState('')
-  const [aiOpen, setAiOpen] = useState(false)
+  // Nothing opens the AI panel yet (it was never wired to a button). Reconnect it when flashcards are revisited.
+  const aiOpen = false
   const [studyTab, setStudyTab] = useState('notes')
   const [noteMode, setNoteMode] = useState('long')
   const [addTabOpen, setAddTabOpen] = useState(false)
@@ -134,7 +137,7 @@ export default function EditorPane({ notebookId = null }) {
   useEffect(() => { activeNoteModeRef.current = noteMode }, [noteMode])
 
   // Ensure data is fresh on remount (tab switch back to Notes)
-  useEffect(() => { loadNotes() }, [])
+  useEffect(() => { loadNotes() }, [loadNotes])
 
   const editor = useEditor({
     extensions: [
@@ -792,12 +795,12 @@ export default function EditorPane({ notebookId = null }) {
           <div className="flex-1 flex items-center justify-center"><div className="text-center"><FileText size={48} className="mx-auto mb-4" style={{ color: 'var(--mochi-border)' }} /><p className="text-base font-semibold" style={{ color: 'var(--mochi-text-soft)' }}>Select a note to open it</p></div></div>
         )}
 
-        {/* AI panel */}
+        {/* AI panel — remounts when the study tab changes so it opens in the matching mode */}
         {showEditor && aiOpen && (
           <AIPanel
             editor={editor}
+            key={studyTab}
             noteId={activeNoteId}
-            onClose={() => setAiOpen(false)}
             onNotesGenerated={persistNoteGeneration}
             initialMode={studyTab === 'reviewer' ? 'reviewer' : studyTab === 'primer' ? 'primer' : 'general'}
           />

@@ -161,11 +161,14 @@ const useStore = create((set, get) => ({
     await get().loadNotes()
   },
   deleteNote: async (id) => {
-    await db.flashcards.where('noteId').equals(id).delete()
+    // Flashcards made from this note stay in their decks; they just lose the link back to it.
+    await db.flashcards.where('noteId').equals(id).modify({ noteId: null })
     await db.notes.delete(id)
     const { notes, activeNoteId } = get()
-    const remaining = notes.filter((n) => n.id !== id)
-    set({ activeNoteId: activeNoteId === id ? (remaining[0]?.id ?? null) : activeNoteId })
+    const deleted = notes.find((n) => n.id === id)
+    // Open a sibling page in the same section, never a note from another notebook.
+    const sibling = notes.find((n) => n.id !== id && n.subjectId === deleted?.subjectId)
+    set({ activeNoteId: activeNoteId === id ? (sibling?.id ?? null) : activeNoteId })
     await get().loadNotes()
   },
   setActiveNote: (id) => set({ activeNoteId: id }),

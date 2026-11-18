@@ -120,7 +120,7 @@ export default function DeckSection() {
     loadDeckGroups()
     loadDecks()
     loadFlashcards()
-  }, [])
+  }, [loadDeckGroups, loadDecks, loadFlashcards])
 
   const decksFor   = (groupId) => decks.filter((d) => d.groupId === groupId)
   const ungrouped  = decks.filter((d) => !d.groupId)
@@ -308,7 +308,7 @@ export default function DeckSection() {
               updateDeck(data.id, { groupId: group.id })
               setExpanded((prev) => new Set([...prev, group.id]))
             }
-          } catch {}
+          } catch { /* Ignore drops that are not Mochi decks (e.g. text dragged in from elsewhere). */ }
         }}
         style={isDropTarget ? {
           outline: `2px dashed ${color}`, outlineOffset: '-2px',

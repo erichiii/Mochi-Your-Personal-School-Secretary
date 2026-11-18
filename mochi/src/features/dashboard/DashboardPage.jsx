@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Circle, Clock3, FileText } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import useStore from '../../app/store/useStore'
+import { findNotebookId, notesPath } from '../notes/notesPaths'
 import mochiDashboard from '../../assets/mascots/mochi-dashboard.png'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -53,7 +54,7 @@ export default function DashboardPage() {
   const {
     notes, tasks, scheduleItems, scheduleSections, subjects,
     loadNotes, loadTasks, loadSchedule, loadScheduleSections, loadSubjects,
-    setActiveNote, setSubjectFilter, updateTask,
+    updateTask,
   } = useStore()
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export default function DashboardPage() {
     loadSubjects()
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(timer)
-  }, [])
+  }, [loadNotes, loadTasks, loadSchedule, loadScheduleSections, loadSubjects])
 
   const todayStart = startOfDay(now)
   const todayName = DAY_NAMES[now.getDay()]
@@ -211,7 +212,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex flex-col gap-3">
               {recentNotes.length > 0 ? recentNotes.map((note) => (
-                <Link key={note.id} to="/notes" onClick={() => setActiveNote(note.id)} className="group flex items-center gap-3 rounded-2xl px-5 py-4" style={{ background: 'var(--mochi-surface)', border: '2px solid var(--mochi-border)', color: 'inherit', textDecoration: 'none' }}>
+                <Link key={note.id} to={notesPath(findNotebookId(subjects, note.subjectId), note.id)} className="group flex items-center gap-3 rounded-2xl px-5 py-4" style={{ background: 'var(--mochi-surface)', border: '2px solid var(--mochi-border)', color: 'inherit', textDecoration: 'none' }}>
                   <FileText size={20} style={{ color: 'var(--mochi-pink-dark)', flexShrink: 0 }} />
                   <span className="min-w-0 flex-1 truncate text-base font-bold">{note.title?.trim() || 'Untitled note'}</span>
                   <ArrowRight size={23} className="transition-transform group-hover:translate-x-1" style={{ color: 'var(--mochi-pink-dark)', flexShrink: 0 }} />
@@ -232,7 +233,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex flex-col gap-3">
               {recentNotebooks.length > 0 ? recentNotebooks.map(({ notebook, noteCount }) => (
-                <Link key={notebook.id} to="/notes" state={{ notebookId: notebook.id }} onClick={() => { setSubjectFilter(notebook.id); setActiveNote(null) }} className="group flex items-center gap-3 rounded-2xl px-5 py-4" style={{ background: 'var(--mochi-pink-dark)', border: '2px solid var(--mochi-pink-dark)', color: 'var(--mochi-surface)', textDecoration: 'none' }}>
+                <Link key={notebook.id} to={notesPath(notebook.id)} className="group flex items-center gap-3 rounded-2xl px-5 py-4" style={{ background: 'var(--mochi-pink-dark)', border: '2px solid var(--mochi-pink-dark)', color: 'var(--mochi-surface)', textDecoration: 'none' }}>
                   <BookOpen size={21} style={{ flexShrink: 0 }} />
                   <span className="min-w-0 flex-1 truncate text-base font-bold">{notebook.name}</span>
                   <span className="text-xs font-semibold" style={{ opacity: 0.84 }}>{noteCount} {noteCount === 1 ? 'note' : 'notes'}</span>

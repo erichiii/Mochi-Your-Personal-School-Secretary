@@ -53,7 +53,7 @@ export default function NotesOverview({ onOpenWorkspace }) {
   const openNotebook = (subject) => {
     setSubjectFilter(subject.id)
     setActiveNote(null)
-    onOpenWorkspace(subject.id, selectedFolder?.id ?? subject.parentId ?? null)
+    onOpenWorkspace(subject.id)
   }
   const selectFolder = (folderId) => { setSubjectFilter(folderId); setSearchQuery('') }
 
@@ -107,9 +107,11 @@ export default function NotesOverview({ onOpenWorkspace }) {
   }
 
   const handleNewNote = async () => {
+    // A note needs a home: on "All notes" there is none, so offer to make a folder or notebook first.
+    if (!activeSubjectFilter) { setMenuOpen(true); return }
     setMenuOpen(false)
-    const noteId = await createNote(activeSubjectFilter ? { subjectId: activeSubjectFilter } : {})
-    onOpenWorkspace(activeSubjectFilter, selectedFolder?.id ?? activeSubjectFilter ?? null, noteId)
+    const noteId = await createNote({ subjectId: activeSubjectFilter })
+    onOpenWorkspace(activeSubjectFilter, noteId)
   }
 
   const startCreating = (type) => { setCreating(type); setName(''); setMenuOpen(false) }
