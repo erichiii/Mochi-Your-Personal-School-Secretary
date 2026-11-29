@@ -47,19 +47,7 @@ function slugify(name) {
   return name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')
 }
 
-// ── Field style (reused) ────────────────────────────────────────
-const fieldStyle = {
-  background: 'var(--mochi-cream)',
-  border: '1.5px solid var(--mochi-border)',
-  color: 'var(--mochi-text)',
-  borderRadius: '10px',
-  padding: '6px 10px',
-  fontSize: '12px',
-  outline: 'none',
-  width: '100%',
-  boxSizing: 'border-box',
-}
-
+// ── Field style (reused) ────────────────────────────────────────
 // ── ExportModal ────────────────────────────────────────────────
 export default function ExportModal({ items = [], section, onClose }) {
   const [tab, setTab] = useState('ics')
@@ -236,27 +224,25 @@ export default function ExportModal({ items = [], section, onClose }) {
               {/* Date range */}
               <div style={{ display: 'flex', alignItems: 'flex-end', gap: '10px' }}>
                 <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--mochi-text-muted)', marginBottom: '5px' }}>
+                  <label className="mochi-label" style={{ display: 'block', marginBottom: '5px' }}>
                     Start date
                   </label>
-                  <input
+                  <input className="mochi-field w-full"
                     type="date"
                     value={startDate}
                     onChange={(e) => { setStartDate(e.target.value); setIcsError('') }}
-                    style={fieldStyle}
                   />
                 </div>
                 <span style={{ paddingBottom: '8px', fontSize: '14px', color: 'var(--mochi-text-muted)', flexShrink: 0 }}>→</span>
                 <div style={{ flex: 1 }}>
-                  <label style={{ display: 'block', fontSize: '10px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--mochi-text-muted)', marginBottom: '5px' }}>
+                  <label className="mochi-label" style={{ display: 'block', marginBottom: '5px' }}>
                     End date
                   </label>
-                  <input
+                  <input className="mochi-field w-full"
                     type="date"
                     value={endDate}
                     min={startDate}
                     onChange={(e) => { setEndDate(e.target.value); setIcsError('') }}
-                    style={fieldStyle}
                   />
                 </div>
               </div>

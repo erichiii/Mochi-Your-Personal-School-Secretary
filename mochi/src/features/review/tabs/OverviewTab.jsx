@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { BookOpenCheck, HelpCircle, Layers, Network, Target } from 'lucide-react'
 import { LevelBadge, MasteryBar } from '../components/StudyBits'
-import { primaryButton, ghostButton } from '../components/styles'
 
 export default function OverviewTab({ setId, data }) {
   const { studySet, stats, weak, mastery, cards, questions, dueCards } = data
@@ -28,7 +27,7 @@ export default function OverviewTab({ setId, data }) {
       <div className="mx-auto flex max-w-4xl flex-col gap-5">
         <section className="grid gap-4 md:grid-cols-[1fr_1.4fr]">
           <div className="mochi-panel flex flex-col gap-3 p-5">
-            <p className="m-0 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>Mastery</p>
+            <p className="m-0 mochi-label">Mastery</p>
             <p className="mochi-page-title m-0 text-4xl">{mastery.tested ? `${mastery.percent}%` : '—'}</p>
             <MasteryBar stats={stats} height={10} />
             <p className="m-0 text-xs" style={{ color: 'var(--mochi-text-soft)' }}>{mastery.tested} of {mastery.total} topics tested · {cards.length} cards · {questions.length} questions</p>
@@ -42,8 +41,8 @@ export default function OverviewTab({ setId, data }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link to={next.to} className="rounded-xl px-4 py-2 text-sm font-bold" style={{ ...primaryButton, textDecoration: 'none' }}>{next.cta}</Link>
-              <Link to={`${base}/map`} className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold" style={{ ...ghostButton, textDecoration: 'none' }}><Network size={15} /> Mind map</Link>
+              <Link to={next.to} className="mochi-btn mochi-btn--primary">{next.cta}</Link>
+              <Link to={`${base}/map`} className="mochi-btn mochi-btn--secondary"><Network size={15} /> Mind map</Link>
             </div>
           </div>
         </section>
@@ -66,8 +65,8 @@ export default function OverviewTab({ setId, data }) {
                   </div>
                   <span className="text-xs" style={{ color: 'var(--mochi-text-muted)' }}>{nCards} cards · {nQs} questions</span>
                   <div className="flex gap-1.5">
-                    {nQs > 0 && <Link to={`${base}/quiz?topic=${q(topic.name)}`} className="rounded-lg px-2.5 py-1 text-xs font-bold" style={{ ...ghostButton, textDecoration: 'none' }}>Quiz</Link>}
-                    {nCards > 0 && <Link to={`${base}/cards?topic=${q(topic.name)}`} className="rounded-lg px-2.5 py-1 text-xs font-bold" style={{ ...ghostButton, textDecoration: 'none' }}>Cards</Link>}
+                    {nQs > 0 && <Link to={`${base}/quiz?topic=${q(topic.name)}`} className="mochi-btn mochi-btn--secondary mochi-btn--sm">Quiz</Link>}
+                    {nCards > 0 && <Link to={`${base}/cards?topic=${q(topic.name)}`} className="mochi-btn mochi-btn--secondary mochi-btn--sm">Cards</Link>}
                   </div>
                 </li>
               )

@@ -6,7 +6,6 @@ import ConfirmModal from '../../../shared/components/ConfirmModal'
 import { generateTopicQuiz } from '../../../shared/lib/gemini'
 import { levelFor } from '../../../shared/lib/mastery'
 import { LevelBadge } from '../components/StudyBits'
-import { fieldStyle, ghostButton, primaryButton } from '../components/styles'
 
 const LETTERS = ['A', 'B', 'C', 'D']
 const LEVEL_PRIORITY = { weak: 0, shaky: 1, untested: 1.5, strong: 3 }
@@ -51,10 +50,9 @@ export default function QuizTab({ setId, data }) {
     <div className="h-full overflow-y-auto px-5 py-5 sm:px-8">
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
         {view !== 'run' && (
-          <div className="flex gap-1 self-start rounded-xl p-1" style={{ background: 'var(--mochi-hover)' }} role="tablist">
+          <div className="mochi-segmented self-start" role="tablist">
             {[['setup', 'Take a quiz'], ['manage', `Questions (${data.questions.length})`]].map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={view === key || (key === 'setup' && view === 'results')} onClick={() => setView(key)} className="rounded-lg px-3 py-1.5 text-sm font-bold"
-                style={view === key || (key === 'setup' && view === 'results') ? primaryButton : { color: 'var(--mochi-text-soft)' }}>{label}</button>
+              <button key={key} type="button" role="tab" aria-selected={view === key || (key === 'setup' && view === 'results')} onClick={() => setView(key)}>{label}</button>
             ))}
           </div>
         )}
@@ -62,16 +60,15 @@ export default function QuizTab({ setId, data }) {
         {view === 'setup' && (data.questions.length === 0 ? (
           <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
             <p className="m-0 text-lg font-bold">No quiz questions yet</p>
-            <button type="button" onClick={() => setView('manage')} className="rounded-xl px-4 py-2 text-sm font-bold" style={primaryButton}>Add or generate questions</button>
+            <button type="button" onClick={() => setView('manage')} className="mochi-btn mochi-btn--primary">Add or generate questions</button>
           </div>
         ) : (
           <div className="mochi-panel flex flex-col gap-4 p-5">
             <div>
-              <p className="m-0 mb-2 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>What to practise</p>
+              <p className="m-0 mb-2 mochi-label">What to practise</p>
               <div className="flex flex-wrap gap-2">
                 {[['all', 'Everything'], ...(data.weak.length ? [['weak', `My weak spots (${data.weak.length})`]] : []), ...data.topicNames.map((t) => [t, t])].map(([key, label]) => (
-                  <button key={key} type="button" onClick={() => setScope(key)} aria-pressed={scope === key} className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold"
-                    style={scope === key ? { ...primaryButton, border: '1.5px solid var(--mochi-pink-dark)' } : { ...ghostButton }}>
+                  <button key={key} type="button" onClick={() => setScope(key)} aria-pressed={scope === key} className="mochi-chip">
                     {key === 'weak' && <Target size={13} />}{label}
                     {key !== 'all' && key !== 'weak' && <span className="text-[10px] opacity-75">{data.statsByTopic.get(key)?.level === 'untested' ? '' : `· ${Math.round((data.statsByTopic.get(key)?.accuracy ?? 0) * 100)}%`}</span>}
                   </button>
@@ -79,12 +76,12 @@ export default function QuizTab({ setId, data }) {
               </div>
             </div>
             <label className="flex items-center gap-2 text-sm font-semibold" style={{ color: 'var(--mochi-text-soft)' }}>Questions
-              <select value={length} onChange={(e) => setLength(Number(e.target.value))} style={{ ...fieldStyle, padding: '4px 8px' }}>
+              <select className="mochi-field" value={length} onChange={(e) => setLength(Number(e.target.value))} style={{ padding: '4px 8px' }}>
                 {[5, 10, 15, 20].map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
               <span className="text-xs" style={{ color: 'var(--mochi-text-muted)' }}>({pool.length} available)</span>
             </label>
-            <button type="button" onClick={() => start()} disabled={!pool.length} className="self-start rounded-xl px-5 py-2.5 text-sm font-bold" style={{ ...primaryButton, opacity: pool.length ? 1 : 0.5 }}>Start quiz</button>
+            <button type="button" onClick={() => start()} disabled={!pool.length} className="mochi-btn mochi-btn--primary self-start">Start quiz</button>
             {!pool.length && <p className="m-0 text-xs" style={{ color: 'var(--mochi-text-muted)' }}>No questions for this choice yet. Generate some under Questions.</p>}
           </div>
         ))}
@@ -135,7 +132,7 @@ function QuizRun({ setId, run, setRun, onFinish, onQuit }) {
         <button type="button" onClick={onQuit} aria-label="Quit quiz" title="Quit" style={{ color: 'var(--mochi-text-muted)' }}><X size={18} /></button>
       </div>
       <div className="mochi-panel flex flex-col gap-4 p-6">
-        <p className="m-0 text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>{q.topic}</p>
+        <p className="m-0 mochi-label">{q.topic}</p>
         <p className="m-0 text-lg font-bold" style={{ whiteSpace: 'pre-wrap' }}>{q.question}</p>
         <div className="flex flex-col gap-2" role="group" aria-label="Answers">
           {q.options.map((opt, i) => {
@@ -161,7 +158,7 @@ function QuizRun({ setId, run, setRun, onFinish, onQuit }) {
           <div className="flex flex-col gap-3 rounded-xl p-4" style={{ background: run.picked === q.answer ? 'color-mix(in srgb, var(--mochi-success) 8%, transparent)' : 'color-mix(in srgb, var(--mochi-danger) 6%, transparent)' }} aria-live="polite">
             <p className="m-0 text-sm font-bold" style={{ color: run.picked === q.answer ? 'var(--mochi-success)' : 'var(--mochi-danger)' }}>{run.picked === q.answer ? 'Correct!' : `Not quite. The answer is ${LETTERS[q.answer]}.`}</p>
             {q.explanation && <p className="m-0 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>{q.explanation}</p>}
-            <button type="button" onClick={next} className="self-end rounded-xl px-5 py-2 text-sm font-bold" style={primaryButton}>
+            <button type="button" onClick={next} className="mochi-btn mochi-btn--primary self-end">
               {run.index + 1 >= run.questions.length ? 'See results' : 'Next'} <span className="text-[10px] opacity-75">· Enter</span>
             </button>
           </div>
@@ -203,7 +200,7 @@ function QuizResults({ setId, data, run, onPracticeWeak, onRetake }) {
       </div>
 
       <div className="mochi-panel flex flex-col gap-2 p-5">
-        <p className="m-0 mb-1 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>By topic</p>
+        <p className="m-0 mb-1 mochi-label">By topic</p>
         {byTopic.map((t) => (
           <div key={t.topic} className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1 truncate font-semibold">{t.topic}</span>
@@ -212,13 +209,13 @@ function QuizResults({ setId, data, run, onPracticeWeak, onRetake }) {
           </div>
         ))}
         <div className="mt-2 flex flex-wrap gap-2">
-          {missedTopics.length > 0 && <button type="button" onClick={() => onPracticeWeak(missedTopics)} className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold" style={primaryButton}><Target size={14} /> Practise these topics</button>}
+          {missedTopics.length > 0 && <button type="button" onClick={() => onPracticeWeak(missedTopics)} className="mochi-btn mochi-btn--primary"><Target size={14} /> Practise these topics</button>}
           {missedTopics.length > 0 && data.studySet.sourceText && (
-            <button type="button" onClick={generateFresh} disabled={gen.loading} className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold" style={ghostButton}>
+            <button type="button" onClick={generateFresh} disabled={gen.loading} className="mochi-btn mochi-btn--secondary">
               {gen.loading ? <><Loader2 size={14} className="animate-spin" /> Writing…</> : <><Sparkles size={14} /> New questions on these</>}
             </button>
           )}
-          <button type="button" onClick={onRetake} className="rounded-xl px-4 py-2 text-sm font-semibold" style={ghostButton}>Another quiz</button>
+          <button type="button" onClick={onRetake} className="mochi-btn mochi-btn--secondary">Another quiz</button>
         </div>
         {gen.error && <p role="alert" className="m-0 text-xs font-semibold" style={{ color: 'var(--mochi-danger)' }}>{gen.error}</p>}
         {gen.added > 0 && <p role="status" className="m-0 text-xs font-semibold" style={{ color: 'var(--mochi-success)' }}>Added {gen.added} new questions on your weak topics. Start a quiz to try them.</p>}
@@ -226,7 +223,7 @@ function QuizResults({ setId, data, run, onPracticeWeak, onRetake }) {
 
       {missed.length > 0 && (
         <div className="mochi-panel flex flex-col gap-3 p-5">
-          <p className="m-0 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>Review what you missed</p>
+          <p className="m-0 mochi-label">Review what you missed</p>
           {missed.map(({ q, picked }, i) => (
             <div key={i} className="flex flex-col gap-1 border-t pt-3 first:border-t-0 first:pt-0" style={{ borderColor: 'var(--mochi-hover)' }}>
               <p className="m-0 text-sm font-bold">{q.question}</p>
@@ -278,37 +275,37 @@ function ManageQuestions({ setId, data }) {
     <div className="flex flex-col gap-4">
       {draft ? (
         <form onSubmit={save} className="mochi-panel flex flex-col gap-2 p-4">
-          <textarea autoFocus value={draft.question} onChange={(e) => setDraft({ ...draft, question: e.target.value })} rows={2} placeholder="Question" aria-label="Question" style={fieldStyle} />
+          <textarea className="mochi-field" autoFocus value={draft.question} onChange={(e) => setDraft({ ...draft, question: e.target.value })} rows={2} placeholder="Question" aria-label="Question" />
           {draft.options.map((opt, i) => (
             <label key={i} className="flex items-center gap-2">
               <input type="radio" name="correct" checked={draft.answer === i} onChange={() => setDraft({ ...draft, answer: i })} aria-label={`Option ${LETTERS[i]} is correct`} />
-              <input value={opt} onChange={(e) => setDraft({ ...draft, options: draft.options.map((o, j) => (j === i ? e.target.value : o)) })} placeholder={`Option ${LETTERS[i]}${i > 1 ? ' (optional)' : ''}`} style={{ ...fieldStyle, flex: 1 }} />
+              <input className="mochi-field" value={opt} onChange={(e) => setDraft({ ...draft, options: draft.options.map((o, j) => (j === i ? e.target.value : o)) })} placeholder={`Option ${LETTERS[i]}${i > 1 ? ' (optional)' : ''}`} style={{ flex: 1 }} />
             </label>
           ))}
-          <textarea value={draft.explanation} onChange={(e) => setDraft({ ...draft, explanation: e.target.value })} rows={2} placeholder="Why is it right? (optional)" aria-label="Explanation" style={fieldStyle} />
+          <textarea className="mochi-field" value={draft.explanation} onChange={(e) => setDraft({ ...draft, explanation: e.target.value })} rows={2} placeholder="Why is it right? (optional)" aria-label="Explanation" />
           <div className="flex flex-wrap items-center gap-2">
-            <select value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })} aria-label="Topic" style={{ ...fieldStyle, padding: '6px 8px' }}>
+            <select className="mochi-field" value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })} aria-label="Topic" style={{ padding: '6px 8px' }}>
               {data.topicNames.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
             <span className="text-xs" style={{ color: 'var(--mochi-text-muted)' }}>Select the radio next to the right answer.</span>
             <span className="flex-1" />
-            <button type="button" onClick={() => setDraft(null)} className="rounded-xl px-3 py-1.5 text-sm font-semibold" style={ghostButton}>Cancel</button>
-            <button type="submit" disabled={!valid} className="rounded-xl px-4 py-1.5 text-sm font-bold" style={{ ...primaryButton, opacity: valid ? 1 : 0.5 }}>{draft.id ? 'Save' : 'Add question'}</button>
+            <button type="button" onClick={() => setDraft(null)} className="mochi-btn mochi-btn--secondary mochi-btn--sm">Cancel</button>
+            <button type="submit" disabled={!valid} className="mochi-btn mochi-btn--primary mochi-btn--sm">{draft.id ? 'Save' : 'Add question'}</button>
           </div>
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setDraft(blankQuestion(data.topicNames[0]))} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold" style={primaryButton}><Plus size={15} /> Add question</button>
+          <button type="button" onClick={() => setDraft(blankQuestion(data.topicNames[0]))} className="mochi-btn mochi-btn--primary"><Plus size={15} /> Add question</button>
           {data.studySet.sourceText && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1" style={{ background: 'var(--mochi-hover)' }}>
               <Sparkles size={15} style={{ color: 'var(--mochi-pink-dark)' }} />
-              <input type="number" min="1" max="20" value={genCount} onChange={(e) => setGenCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} aria-label="How many questions" style={{ ...fieldStyle, width: 60, padding: '4px 6px' }} />
-              <select value={genFocus} onChange={(e) => setGenFocus(e.target.value)} aria-label="Focus" style={{ ...fieldStyle, padding: '4px 6px', fontSize: '13px' }}>
+              <input className="mochi-field" type="number" min="1" max="20" value={genCount} onChange={(e) => setGenCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} aria-label="How many questions" style={{ width: 60, padding: '4px 6px' }} />
+              <select className="mochi-field" value={genFocus} onChange={(e) => setGenFocus(e.target.value)} aria-label="Focus" style={{ padding: '4px 6px', fontSize: '13px' }}>
                 <option value="all">across all topics</option>
                 {data.weak.length > 0 && <option value="weak">on my weak spots</option>}
                 {data.topicNames.map((t) => <option key={t} value={t}>on {t}</option>)}
               </select>
-              <button type="button" onClick={generate} disabled={gen.loading} className="flex items-center gap-1 rounded-lg px-3 py-1 text-sm font-bold" style={primaryButton}>
+              <button type="button" onClick={generate} disabled={gen.loading} className="mochi-btn mochi-btn--primary mochi-btn--sm">
                 {gen.loading ? <><Loader2 size={14} className="animate-spin" /> Writing…</> : 'Generate'}
               </button>
             </div>

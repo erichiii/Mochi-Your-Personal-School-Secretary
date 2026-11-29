@@ -5,7 +5,6 @@ import useStore from '../../app/store/useStore'
 import { extractHtmlText, extractPdfText, readTextFile } from '../../shared/lib/files'
 import { generateStudyOutline, generateTopicCards, generateTopicQuiz } from '../../shared/lib/gemini'
 import { emptyTopics } from '../../shared/lib/studySets'
-import { fieldStyle, ghostButton, primaryButton } from './components/styles'
 
 const STEPS = ['Reading your material', 'Finding the main topics', 'Writing flashcards and quiz questions', 'Saving']
 
@@ -116,8 +115,8 @@ export default function NewStudySet() {
   )
 
   return (
-    <main className="h-full overflow-y-auto px-5 py-6 sm:px-8 sm:py-8" style={{ background: 'var(--mochi-cream)' }}>
-      <div className="mx-auto flex max-w-2xl flex-col gap-5">
+    <main className="mochi-page">
+      <div className="mochi-page__inner max-w-2xl">
         <Link to="/review" className="flex items-center gap-1.5 text-sm font-bold" style={{ color: 'var(--mochi-pink-dark)', textDecoration: 'none' }}><ArrowLeft size={16} /> Review</Link>
         <div>
           <h1 className="mochi-page-title m-0 text-3xl">New study set</h1>
@@ -125,7 +124,7 @@ export default function NewStudySet() {
         </div>
 
         <section className="mochi-panel flex flex-col gap-4 p-5">
-          <p className="m-0 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>1 · What do you want to study?</p>
+          <p className="m-0 mochi-label">1 · What do you want to study?</p>
           <div className="flex gap-1 rounded-2xl p-1" role="tablist" style={{ background: 'var(--mochi-hover)' }}>
             {tab('notes', 'From my notes', NotebookText)}
             {tab('files', 'Upload PDF', Upload)}
@@ -136,7 +135,7 @@ export default function NewStudySet() {
               <p className="m-0 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>You don't have any notebooks yet. <Link to="/notes" style={{ color: 'var(--mochi-pink-dark)', fontWeight: 700 }}>Create one in Notes</Link>, or upload a PDF instead.</p>
             ) : (
               <>
-                <select value={notebookId} onChange={(e) => pickNotebook(e.target.value)} disabled={busy} aria-label="Notebook" style={fieldStyle}>
+                <select className="mochi-field" value={notebookId} onChange={(e) => pickNotebook(e.target.value)} disabled={busy} aria-label="Notebook">
                   <option value="">Choose a notebook…</option>
                   {notebooks.map((nb) => <option key={nb.id} value={nb.id}>{nb.folderName} › {nb.name}</option>)}
                 </select>
@@ -174,22 +173,22 @@ export default function NewStudySet() {
         </section>
 
         <section className="mochi-panel flex flex-col gap-3 p-5">
-          <p className="m-0 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>2 · Details</p>
+          <p className="m-0 mochi-label">2 · Details</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Name (optional)
-              <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={busy} placeholder="Mochi will suggest one" style={fieldStyle} />
+              <input className="mochi-field" value={title} onChange={(e) => setTitle(e.target.value)} disabled={busy} placeholder="Mochi will suggest one" />
             </label>
             <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Subject
-              <select value={courseId} onChange={(e) => setCourseId(e.target.value)} disabled={busy} style={fieldStyle}>
+              <select className="mochi-field" value={courseId} onChange={(e) => setCourseId(e.target.value)} disabled={busy}>
                 <option value="">No subject</option>
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Flashcards
-              <input type="number" min="0" max="40" value={cardCount} onChange={(e) => setCardCount(Math.max(0, Math.min(40, Number(e.target.value) || 0)))} disabled={busy} style={fieldStyle} />
+              <input className="mochi-field" type="number" min="0" max="40" value={cardCount} onChange={(e) => setCardCount(Math.max(0, Math.min(40, Number(e.target.value) || 0)))} disabled={busy} />
             </label>
             <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Quiz questions
-              <input type="number" min="0" max="30" value={quizCount} onChange={(e) => setQuizCount(Math.max(0, Math.min(30, Number(e.target.value) || 0)))} disabled={busy} style={fieldStyle} />
+              <input className="mochi-field" type="number" min="0" max="30" value={quizCount} onChange={(e) => setQuizCount(Math.max(0, Math.min(30, Number(e.target.value) || 0)))} disabled={busy} />
             </label>
           </div>
         </section>
@@ -206,8 +205,8 @@ export default function NewStudySet() {
           </ol>
         ) : (
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <button type="button" onClick={createEmpty} className="rounded-xl px-4 py-2.5 text-sm font-semibold" style={ghostButton}>Make cards myself</button>
-            <button type="button" onClick={generate} disabled={!ready} className="flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold" style={{ ...primaryButton, opacity: ready ? 1 : 0.5 }}>
+            <button type="button" onClick={createEmpty} className="mochi-btn mochi-btn--secondary">Make cards myself</button>
+            <button type="button" onClick={generate} disabled={!ready} className="mochi-btn mochi-btn--primary">
               <Sparkles size={16} /> Create study set
             </button>
           </div>

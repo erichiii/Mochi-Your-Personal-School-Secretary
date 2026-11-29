@@ -212,7 +212,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
 
         {/* Source indicator */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--mochi-text-muted)' }}>
+          <p className="mochi-label mb-2">
             Source
           </p>
 
@@ -255,15 +255,13 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
           <button
             onClick={() => fileRef.current?.click()}
             disabled={pdfLoading}
-            className="mt-2 flex items-center gap-2 w-full px-2.5 py-2 rounded-xl text-xs font-semibold transition"
+            className="mt-2 flex items-center gap-2 w-full px-2.5 py-2 rounded-xl text-xs font-semibold transition mochi-hover-fill"
             style={{
               color: 'var(--mochi-text-muted)',
               border: '1.5px dashed var(--mochi-border)',
               opacity: pdfLoading ? 0.5 : 1,
               cursor: pdfLoading ? 'not-allowed' : 'pointer',
             }}
-            onMouseEnter={(e) => { if (!pdfLoading) e.currentTarget.style.background = 'var(--mochi-cream)' }}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
           >
             <Upload size={12} />
             Upload files (.txt, .md, .csv, .pdf)
@@ -283,7 +281,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
 
         {/* Mode selector */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--mochi-text-muted)' }}>
+          <p className="mochi-label mb-2">
             Mode
           </p>
           <div className="flex flex-col gap-1.5">
@@ -293,14 +291,12 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
                 <button
                   key={m.key}
                   onClick={() => setMode(m.key)}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left mochi-hover-fill"
                   style={
                     active
                       ? { background: m.bg, border: `1.5px solid ${m.border}`, color: m.text }
                       : { color: 'var(--mochi-text-soft)', border: '1.5px solid transparent' }
                   }
-                  onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = 'var(--mochi-cream)' }}
-                  onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = 'transparent' }}
                 >
                   <m.Icon size={14} style={{ flexShrink: 0 }} />
                   <div>
@@ -318,7 +314,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
 
         {/* Custom instructions */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--mochi-text-muted)' }}>
+          <p className="mochi-label mb-2">
             Custom instructions
           </p>
           <textarea
@@ -343,7 +339,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
 
         {/* Insert mode toggle */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--mochi-text-muted)' }}>
+          <p className="mochi-label mb-2">
             Insert as
           </p>
           <div
@@ -427,13 +423,13 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
 
         {/* Generate Flashcards */}
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--mochi-text-muted)' }}>
+          <p className="mochi-label mb-2">
             Flashcards
           </p>
 
           {/* Deck picker */}
           <div className="flex flex-col gap-1 mb-2">
-            <label className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>Save to deck</label>
+            <label className="mochi-label">Save to deck</label>
             <select
               value={fcDeckId ?? ''}
               onChange={(e) => setFcDeckId(e.target.value ? Number(e.target.value) : null)}
@@ -451,10 +447,8 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
             <div className="flex items-center rounded-xl overflow-hidden" style={{ border: '1.5px solid var(--mochi-border)' }}>
               <button
                 onClick={() => setFcCount((v) => Math.max(1, v - 1))}
-                className="px-2 py-1 text-xs font-bold"
+                className="px-2 py-1 text-xs font-bold mochi-hover-fill"
                 style={{ color: 'var(--mochi-text-muted)', background: 'var(--mochi-surface)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--mochi-cream)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--mochi-surface)')}
               >−</button>
               <input
                 type="number"
@@ -466,10 +460,8 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
               />
               <button
                 onClick={() => setFcCount((v) => v + 1)}
-                className="px-2 py-1 text-xs font-bold"
+                className="px-2 py-1 text-xs font-bold mochi-hover-fill"
                 style={{ color: 'var(--mochi-text-muted)', background: 'var(--mochi-surface)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--mochi-cream)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--mochi-surface)')}
               >+</button>
             </div>
           </div>
@@ -511,7 +503,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
           className="rounded-xl px-3 py-2.5 flex flex-col gap-1.5"
           style={{ background: 'var(--mochi-cream)', border: '1.5px solid var(--mochi-border)' }}
         >
-          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>
+          <p className="mochi-label">
             Coming soon
           </p>
           <div

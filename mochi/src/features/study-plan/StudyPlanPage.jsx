@@ -87,7 +87,7 @@ function NewPlanForm({ subjects, notes, scheduleItems, onCreate, onCancel }) {
   }
 
   return (
-    <div className="h-full overflow-y-auto flex items-start justify-center px-8 py-10" style={{ background: 'var(--mochi-cream)' }}>
+    <div className="h-full overflow-y-auto flex items-start justify-center px-8 py-10" style={{ background: 'var(--mochi-page)' }}>
       <div className="w-full max-w-lg flex flex-col gap-5">
 
         {/* Title */}
@@ -107,7 +107,7 @@ function NewPlanForm({ subjects, notes, scheduleItems, onCreate, onCancel }) {
         >
           {/* Exam name */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>
+            <label className="mochi-label">
               Exam / Subject Name
             </label>
             <input
@@ -124,7 +124,7 @@ function NewPlanForm({ subjects, notes, scheduleItems, onCreate, onCancel }) {
           {/* Exam date + subject (side by side) */}
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>
+              <label className="mochi-label">
                 Exam Date
               </label>
               <div className="relative">
@@ -150,7 +150,7 @@ function NewPlanForm({ subjects, notes, scheduleItems, onCreate, onCancel }) {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>
+              <label className="mochi-label">
                 Notes Source
               </label>
               <select
@@ -194,10 +194,8 @@ function NewPlanForm({ subjects, notes, scheduleItems, onCreate, onCancel }) {
             {onCancel && (
               <button
                 onClick={onCancel}
-                className="px-4 py-2 rounded-xl text-xs font-semibold"
+                className="px-4 py-2 rounded-xl text-xs font-semibold mochi-hover-fill"
                 style={{ color: 'var(--mochi-text-muted)', border: '1.5px solid var(--mochi-border)' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--mochi-cream)')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
               >
                 Cancel
               </button>
@@ -246,7 +244,7 @@ function PlanView({ plan, planData, onPushTodo, onDelete }) {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-8 py-8" style={{ background: 'var(--mochi-cream)' }}>
+    <div className="h-full overflow-y-auto px-8 py-8" style={{ background: 'var(--mochi-page)' }}>
       <div className="max-w-2xl mx-auto flex flex-col gap-6">
 
         {/* Header */}
@@ -280,10 +278,8 @@ function PlanView({ plan, planData, onPushTodo, onDelete }) {
           <div className="relative flex-shrink-0">
             <button
               onClick={() => setMenuOpen((v) => !v)}
-              className="p-2 rounded-xl transition-colors"
+              className="p-2 rounded-xl transition-colors mochi-hover-fill"
               style={{ color: 'var(--mochi-text-muted)', border: '1.5px solid var(--mochi-border)' }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--mochi-surface)')}
-              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
             >
               <MoreHorizontal size={14} />
             </button>
@@ -295,10 +291,8 @@ function PlanView({ plan, planData, onPushTodo, onDelete }) {
                 <button
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => { onDelete(plan); setMenuOpen(false) }}
-                  className="w-full text-left flex items-center gap-2 px-3 py-1.5 text-xs font-semibold"
+                  className="w-full text-left flex items-center gap-2 px-3 py-1.5 text-xs font-semibold mochi-hover-fill"
                   style={{ color: 'var(--mochi-danger)' }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--mochi-cream)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
                   <Trash2 size={11} />Delete plan
                 </button>
@@ -392,7 +386,7 @@ function PlanView({ plan, planData, onPushTodo, onDelete }) {
             className="flex flex-col gap-2 px-4 py-4 rounded-2xl"
             style={{ background: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-border)' }}
           >
-            <p className="text-[10px] font-bold uppercase tracking-wider mb-1" style={{ color: 'var(--mochi-text-muted)' }}>
+            <p className="mochi-label mb-1">
               Exam Tips
             </p>
             {planData.tips.map((tip, i) => (
@@ -513,7 +507,7 @@ export default function StudyPlanPage() {
   const showEmpty = !showForm && !activePlan
 
   return (
-    <div className="h-full flex overflow-hidden" style={{ background: 'var(--mochi-cream)' }}>
+    <div className="h-full flex overflow-hidden" style={{ background: 'var(--mochi-page)' }}>
 
       {/* ── Left sidebar ─── */}
       <div
@@ -525,7 +519,7 @@ export default function StudyPlanPage() {
           className="flex items-center justify-between px-3 py-3"
           style={{ borderBottom: '1px solid var(--mochi-border)' }}
         >
-          <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'var(--mochi-text-muted)' }}>
+          <span className="mochi-label">
             Study Plans
           </span>
           <button
@@ -585,10 +579,8 @@ export default function StudyPlanPage() {
                 {isHovered && !isActive && (
                   <button
                     onClick={(e) => { e.stopPropagation(); handleDelete(plan) }}
-                    className="p-0.5 rounded flex-shrink-0 mt-0.5"
+                    className="p-0.5 rounded flex-shrink-0 mt-0.5 mochi-hover-danger"
                     style={{ color: 'var(--mochi-text-muted)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-danger)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}
                   >
                     <Trash2 size={11} />
                   </button>
@@ -621,13 +613,13 @@ export default function StudyPlanPage() {
         )}
 
         {!showForm && activePlan && !planData && (
-          <div className="h-full flex items-center justify-center" style={{ background: 'var(--mochi-cream)' }}>
+          <div className="h-full flex items-center justify-center" style={{ background: 'var(--mochi-page)' }}>
             <p style={{ fontSize: '12px', color: 'var(--mochi-text-muted)' }}>Could not parse plan data.</p>
           </div>
         )}
 
         {showEmpty && (
-          <div className="h-full flex flex-col items-center justify-center text-center px-8" style={{ background: 'var(--mochi-cream)' }}>
+          <div className="h-full flex flex-col items-center justify-center text-center px-8" style={{ background: 'var(--mochi-page)' }}>
             <div
               className="w-16 h-16 rounded-full flex items-center justify-center mb-5"
               style={{ background: 'var(--mochi-sky)', border: '2px solid var(--mochi-sky-mid)' }}
@@ -642,10 +634,8 @@ export default function StudyPlanPage() {
             </p>
             <button
               onClick={() => setShowForm(true)}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold mochi-hover-darken"
               style={{ background: 'var(--mochi-sky)', color: 'var(--mochi-sky-dark)', border: '1.5px solid var(--mochi-sky-mid)' }}
-              onMouseEnter={(e) => (e.currentTarget.style.filter = 'brightness(0.95)')}
-              onMouseLeave={(e) => (e.currentTarget.style.filter = 'none')}
             >
               <Plus size={14} />Create Study Plan
             </button>

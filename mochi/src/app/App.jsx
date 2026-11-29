@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { MotionConfig, motion } from 'motion/react'
 import Sidebar from './components/Sidebar'
 import useStore from './store/useStore'
 import PomodoroTimer from '../features/todo/components/PomodoroTimer'
@@ -16,6 +17,22 @@ const ReviewPage = lazy(() => import('../features/review/ReviewPage'))
 // Sticky notes use the Tiptap editor, so they load only once a sticky note exists.
 const StickyNotesLayer = lazy(() => import('../features/sticky-notes/StickyNotesLayer'))
 
+// Fades the page in when you switch sections (Notes → Review), not when you move around inside one.
+function SectionFade({ children }) {
+  const section = useLocation().pathname.split('/')[1]
+  return (
+    <motion.div
+      key={section}
+      className="h-full"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  )
+}
+
 export default function App() {
   const theme = useStore((s) => s.theme)
   const hasStickyNotes = useStore((s) => s.stickyNotes.length > 0)
@@ -25,33 +42,37 @@ export default function App() {
   }, [theme])
 
   return (
-    <BrowserRouter>
-      {hasStickyNotes && <Suspense fallback={null}><StickyNotesLayer /></Suspense>}
-      <PomodoroTimer />
-      <TaskCelebration />
-      <div
-        className="mochi-app-shell flex h-screen overflow-hidden"
-        style={{ background: 'var(--mochi-cream)' }}
-      >
-        <Sidebar />
-        <div className="flex-1 min-w-0 overflow-hidden" style={{ height: '100vh' }}>
-          <Suspense fallback={<LoadingMochi />}>
-            <Routes>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="/dashboard" element={<DashboardPage />} />
-              <Route path="/notes/:notebookId?/:noteId?" element={<NotesPage />} />
-              <Route path="/todo" element={<TodoPage />} />
-              <Route path="/schedule" element={<SchedulePage />} />
-              <Route path="/studyplan" element={<StudyPlanPage />} />
-              <Route path="/review/:setId?/:tab?" element={<ReviewPage />} />
-              {/* Older links: flashcards and subjects now live in Review. */}
-              <Route path="/flashcards/*" element={<Navigate to="/review" replace />} />
-              <Route path="/subjects" element={<Navigate to="/review" replace />} />
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </Suspense>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        {hasStickyNotes && <Suspense fallback={null}><StickyNotesLayer /></Suspense>}
+        <PomodoroTimer />
+        <TaskCelebration />
+        <div
+          className="mochi-app-shell flex h-screen overflow-hidden"
+          style={{ background: 'var(--mochi-cream)' }}
+        >
+          <Sidebar />
+          <div className="flex-1 min-w-0 overflow-hidden" style={{ height: '100vh' }}>
+            <Suspense fallback={<LoadingMochi />}>
+              <SectionFade>
+                <Routes>
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/notes/:notebookId?/:noteId?" element={<NotesPage />} />
+                  <Route path="/todo" element={<TodoPage />} />
+                  <Route path="/schedule" element={<SchedulePage />} />
+                  <Route path="/studyplan" element={<StudyPlanPage />} />
+                  <Route path="/review/:setId?/:tab?" element={<ReviewPage />} />
+                  {/* Older links: flashcards and subjects now live in Review. */}
+                  <Route path="/flashcards/*" element={<Navigate to="/review" replace />} />
+                  <Route path="/subjects" element={<Navigate to="/review" replace />} />
+                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                </Routes>
+              </SectionFade>
+            </Suspense>
+          </div>
         </div>
-      </div>
-    </BrowserRouter>
+      </BrowserRouter>
+    </MotionConfig>
   )
 }

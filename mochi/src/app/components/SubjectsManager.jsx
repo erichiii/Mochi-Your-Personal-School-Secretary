@@ -5,7 +5,6 @@ import useStore from '../store/useStore'
 import ConfirmModal from '../../shared/components/ConfirmModal'
 import { COURSE_COLORS } from '../../shared/lib/courses'
 
-const fieldStyle = { background: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-border)', color: 'var(--mochi-text)', borderRadius: '10px', padding: '6px 10px', fontSize: '13px', outline: 'none' }
 
 // Subjects are created automatically from classes and task categories; this dialog is for tidying them up.
 export default function SubjectsManager({ onClose }) {
@@ -44,7 +43,7 @@ export default function SubjectsManager({ onClose }) {
         </div>
 
         <form onSubmit={(e) => { e.preventDefault(); run(async () => { await createCourse(newName); setNewName('') }) }} className="flex gap-2">
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Add a subject" aria-label="New subject name" style={{ ...fieldStyle, flex: 1 }} />
+          <input className="mochi-field" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Add a subject" aria-label="New subject name" style={{ flex: 1 }} />
           <button type="submit" disabled={!newName.trim()} className="flex items-center gap-1 rounded-xl px-3 text-sm font-bold" style={{ background: 'var(--mochi-pink-dark)', color: 'var(--mochi-surface)', opacity: newName.trim() ? 1 : 0.5 }}><Plus size={15} />Add</button>
         </form>
         {error && <p role="alert" className="m-0 text-xs font-semibold" style={{ color: 'var(--mochi-danger)' }}>{error}</p>}
@@ -57,7 +56,7 @@ export default function SubjectsManager({ onClose }) {
               <li key={course.id} className="flex flex-col gap-2 rounded-xl p-3" style={{ background: 'var(--mochi-hover)', borderLeft: `6px solid ${course.color}` }}>
                 {editing?.id === course.id ? (
                   <form onSubmit={(e) => { e.preventDefault(); run(async () => { await updateCourse(course.id, { name: editing.name }); setEditing(null) }) }} className="flex flex-col gap-2">
-                    <input autoFocus value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} aria-label="Subject name" style={fieldStyle} />
+                    <input className="mochi-field" autoFocus value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} aria-label="Subject name" />
                     <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Subject color">
                       {COURSE_COLORS.map((color) => (
                         <button key={color} type="button" onClick={() => run(() => updateCourse(course.id, { color }))} aria-label={`Color ${color}`} aria-pressed={course.color === color}
@@ -81,7 +80,7 @@ export default function SubjectsManager({ onClose }) {
                 {merging?.from.id === course.id && (
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="font-semibold">Merge into</span>
-                    <select value={merging.intoId} onChange={(e) => setMerging({ ...merging, intoId: Number(e.target.value) })} style={fieldStyle} aria-label="Merge into subject">
+                    <select className="mochi-field" value={merging.intoId} onChange={(e) => setMerging({ ...merging, intoId: Number(e.target.value) })} aria-label="Merge into subject">
                       {courses.filter((c) => c.id !== course.id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                     <button type="button" onClick={() => setMerging(null)} className="px-1 font-semibold" style={{ color: 'var(--mochi-text-soft)' }}>Cancel</button>

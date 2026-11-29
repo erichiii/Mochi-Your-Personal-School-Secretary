@@ -1,7 +1,12 @@
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { Trash2 } from 'lucide-react'
 
+// Asks before something is deleted. Escape or clicking outside cancels; Cancel has focus first
+// so a stray Enter never deletes anything.
 export default function ConfirmModal({ title, message, confirmLabel = 'Delete', onConfirm, onCancel }) {
+  const titleId = useId()
+  const messageId = useId()
+
   useEffect(() => {
     const handler = (e) => { if (e.key === 'Escape') onCancel() }
     document.addEventListener('keydown', handler)
@@ -10,58 +15,38 @@ export default function ConfirmModal({ title, message, confirmLabel = 'Delete', 
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center fade-in"
-      style={{ background: 'rgba(0,0,0,0.45)' }}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 fade-in"
+      style={{ background: 'rgba(0,0,0,0.45)', overscrollBehavior: 'contain' }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel() }}
     >
       <div
-        className="rounded-2xl shadow-xl px-6 py-5 flex flex-col gap-4"
-        style={{
-          background: 'var(--mochi-surface)',
-          border: '1.5px solid var(--mochi-border)',
-          width: '320px',
-        }}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={message ? messageId : undefined}
+        className="flex w-full max-w-xs flex-col gap-4 rounded-2xl px-6 py-5"
+        style={{ background: 'var(--mochi-surface)', border: '2px solid var(--mochi-border)', boxShadow: 'var(--shadow-soft)' }}
       >
         <div className="flex items-center gap-3">
           <div
-            className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: 'color-mix(in srgb, var(--mochi-danger) 13%, transparent)', border: '1.5px solid color-mix(in srgb, var(--mochi-danger) 27%, transparent)' }}
+            className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl"
+            style={{ background: 'color-mix(in srgb, var(--mochi-danger) 13%, transparent)' }}
           >
-            <Trash2 size={14} style={{ color: 'var(--mochi-danger)' }} />
+            <Trash2 size={14} aria-hidden="true" style={{ color: 'var(--mochi-danger)' }} />
           </div>
-          <div>
-            <p className="text-sm font-bold" style={{ color: 'var(--mochi-text)' }}>{title}</p>
+          <div className="min-w-0">
+            <p id={titleId} className="m-0 text-sm font-bold" style={{ color: 'var(--mochi-text)' }}>{title}</p>
             {message && (
-              <p className="text-xs mt-0.5" style={{ color: 'var(--mochi-text-muted)' }}>{message}</p>
+              <p id={messageId} className="m-0 mt-0.5 text-xs" style={{ color: 'var(--mochi-text-soft)' }}>{message}</p>
             )}
           </div>
         </div>
 
         <div className="flex items-center justify-end gap-2">
-          <button
-            onClick={onCancel}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition"
-            style={{
-              color: 'var(--mochi-text-soft)',
-              border: '1.5px solid var(--mochi-border)',
-              background: 'transparent',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--mochi-cream)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-          >
+          <button type="button" autoFocus onClick={onCancel} className="mochi-btn mochi-btn--secondary mochi-btn--sm">
             Cancel
           </button>
-          <button
-            onClick={onConfirm}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition"
-            style={{
-              background: 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)',
-              color: 'var(--mochi-danger)',
-              border: '1.5px solid color-mix(in srgb, var(--mochi-danger) 27%, transparent)',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = 'color-mix(in srgb, var(--mochi-danger) 19%, transparent)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)')}
-          >
+          <button type="button" onClick={onConfirm} className="mochi-btn mochi-btn--danger mochi-btn--sm">
             {confirmLabel}
           </button>
         </div>

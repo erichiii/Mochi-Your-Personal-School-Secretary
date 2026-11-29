@@ -6,7 +6,6 @@ import { ChevronsDownUp, ChevronsUpDown, HelpCircle, Layers, Plus, Trash2, X } f
 import useStore from '../../../app/store/useStore'
 import { LEVELS } from '../../../shared/lib/mastery'
 import { LevelBadge } from '../components/StudyBits'
-import { fieldStyle, ghostButton, primaryButton } from '../components/styles'
 
 const TOPIC_X = 340
 const POINT_X = 700
@@ -151,9 +150,9 @@ function MindMap({ setId, data }) {
         </ReactFlow>
 
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => setExpanded(new Set(studySet.topics.map((t) => t.name)))} className="flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold" style={{ ...ghostButton, background: 'var(--mochi-surface)' }}><ChevronsUpDown size={13} /> Expand all</button>
-          <button type="button" onClick={() => setExpanded(new Set())} className="flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold" style={{ ...ghostButton, background: 'var(--mochi-surface)' }}><ChevronsDownUp size={13} /> Collapse all</button>
-          <button type="button" onClick={addTopic} className="flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold" style={primaryButton}><Plus size={13} /> Topic</button>
+          <button type="button" onClick={() => setExpanded(new Set(studySet.topics.map((t) => t.name)))} className="mochi-btn mochi-btn--secondary mochi-btn--sm"><ChevronsUpDown size={13} /> Expand all</button>
+          <button type="button" onClick={() => setExpanded(new Set())} className="mochi-btn mochi-btn--secondary mochi-btn--sm"><ChevronsDownUp size={13} /> Collapse all</button>
+          <button type="button" onClick={addTopic} className="mochi-btn mochi-btn--primary mochi-btn--sm"><Plus size={13} /> Topic</button>
         </div>
         <div className="absolute bottom-3 right-3 flex flex-wrap gap-2 rounded-xl px-3 py-1.5 text-[11px] font-bold" style={{ background: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-border)' }} aria-label="Legend">
           {['strong', 'shaky', 'weak', 'untested'].map((lvl) => (
@@ -205,24 +204,24 @@ function TopicPanel({ topic, pointIndex, stat, nCards, nQuestions, canDelete, er
         <span className="text-xs" style={{ color: 'var(--mochi-text-muted)' }}>{nCards} cards · {nQuestions} questions</span>
       </div>
       <div className="flex gap-2">
-        <button type="button" onClick={onQuiz} disabled={!nQuestions} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold" style={{ ...primaryButton, opacity: nQuestions ? 1 : 0.5 }}><HelpCircle size={15} /> Quiz me</button>
-        <button type="button" onClick={onCards} disabled={!nCards} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold" style={{ ...ghostButton, opacity: nCards ? 1 : 0.5 }}><Layers size={15} /> Cards</button>
+        <button type="button" onClick={onQuiz} disabled={!nQuestions} className="mochi-btn mochi-btn--primary flex-1"><HelpCircle size={15} /> Quiz me</button>
+        <button type="button" onClick={onCards} disabled={!nCards} className="mochi-btn mochi-btn--secondary flex-1"><Layers size={15} /> Cards</button>
       </div>
 
-      <label className="flex flex-col gap-1 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>Summary
-        <textarea value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== topic.summary && onEdit({ summary })} rows={3} placeholder="What is this topic about?" style={{ ...fieldStyle, fontSize: '13px', textTransform: 'none', letterSpacing: 0, fontWeight: 400 }} />
+      <label className="flex flex-col gap-1 mochi-label">Summary
+        <textarea className="mochi-field" value={summary} onChange={(e) => setSummary(e.target.value)} onBlur={() => summary !== topic.summary && onEdit({ summary })} rows={3} placeholder="What is this topic about?" style={{ fontSize: '13px', textTransform: 'none', letterSpacing: 0, fontWeight: 400 }} />
       </label>
 
       {point ? (
         <div className="flex flex-col gap-2 rounded-xl p-3" style={{ background: 'var(--mochi-hover)' }}>
-          <p className="m-0 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>Key point</p>
-          <input value={pointLabel} onChange={(e) => setPointLabel(e.target.value)} onBlur={() => pointLabel.trim() && pointLabel !== point.label && updatePoint({ label: pointLabel.trim() })} aria-label="Point" style={{ ...fieldStyle, fontSize: '13px', fontWeight: 700 }} />
-          <textarea value={pointDetail} onChange={(e) => setPointDetail(e.target.value)} onBlur={() => pointDetail !== point.detail && updatePoint({ detail: pointDetail })} rows={4} aria-label="Detail" placeholder="Explain this point" style={{ ...fieldStyle, fontSize: '13px' }} />
+          <p className="m-0 mochi-label">Key point</p>
+          <input className="mochi-field" value={pointLabel} onChange={(e) => setPointLabel(e.target.value)} onBlur={() => pointLabel.trim() && pointLabel !== point.label && updatePoint({ label: pointLabel.trim() })} aria-label="Point" style={{ fontSize: '13px', fontWeight: 700 }} />
+          <textarea className="mochi-field" value={pointDetail} onChange={(e) => setPointDetail(e.target.value)} onBlur={() => pointDetail !== point.detail && updatePoint({ detail: pointDetail })} rows={4} aria-label="Detail" placeholder="Explain this point" style={{ fontSize: '13px' }} />
           <button type="button" onClick={() => { onEdit({ points: topic.points.filter((_, i) => i !== pointIndex) }); onSelectPoint(null) }} className="flex items-center gap-1 self-start text-xs font-semibold" style={{ color: 'var(--mochi-danger)' }}><Trash2 size={12} /> Remove point</button>
         </div>
       ) : (
         <div className="flex flex-col gap-1.5">
-          <p className="m-0 text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>Key points</p>
+          <p className="m-0 mochi-label">Key points</p>
           {topic.points.map((p, i) => (
             <button key={i} type="button" onClick={() => onSelectPoint(i)} className="rounded-lg px-3 py-2 text-left text-sm" style={{ background: 'var(--mochi-hover)' }}>
               <span className="block font-bold">{p.label}</span>
@@ -230,8 +229,8 @@ function TopicPanel({ topic, pointIndex, stat, nCards, nQuestions, canDelete, er
             </button>
           ))}
           <form onSubmit={(e) => { e.preventDefault(); if (newPoint.trim()) { onEdit({ points: [...topic.points, { label: newPoint.trim(), detail: '' }] }); setNewPoint('') } }} className="flex gap-1.5">
-            <input value={newPoint} onChange={(e) => setNewPoint(e.target.value)} placeholder="Add a key point" aria-label="New key point" style={{ ...fieldStyle, flex: 1, fontSize: '13px', padding: '6px 10px' }} />
-            <button type="submit" disabled={!newPoint.trim()} aria-label="Add point" className="rounded-lg px-2" style={primaryButton}><Plus size={14} /></button>
+            <input className="mochi-field" value={newPoint} onChange={(e) => setNewPoint(e.target.value)} placeholder="Add a key point" aria-label="New key point" style={{ flex: 1, fontSize: '13px', padding: '6px 10px' }} />
+            <button type="submit" disabled={!newPoint.trim()} aria-label="Add point" className="mochi-btn mochi-btn--primary mochi-btn--sm"><Plus size={14} /></button>
           </form>
         </div>
       )}

@@ -1,8 +1,12 @@
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Bell, Calendar, Check, Pencil, Plus, Tag, Timer, Trash2 } from 'lucide-react'
+import { motion } from 'motion/react'
 import { computePriority, getPriorityBreakdown, priorityMeta } from '../../../shared/utils/priority'
 import useStore from '../../../app/store/useStore'
+
+// A checked-off task glides down to Completed instead of jumping there.
+const ROW_MOVE = { type: 'spring', stiffness: 420, damping: 38 }
 
 const REMINDER_OPTIONS = [
   { label: 'No reminder',    value: null },
@@ -107,10 +111,8 @@ function ReminderDropdown({ position, value, onChange, onClose }) {
             key={String(opt.value)}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { onChange(opt.value); onClose() }}
-            className="w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 transition-colors"
+            className="w-full text-left px-3 py-1.5 text-xs flex items-center gap-2 transition-colors mochi-hover-fill"
             style={{ fontWeight: active ? 700 : 500, color: active ? 'var(--mochi-mint-dark)' : 'var(--mochi-text)', background: 'transparent' }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--mochi-cream)' }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
           >
             <span style={{ width: 10, display: 'inline-flex', alignItems: 'center', flexShrink: 0 }}>
               {active && <Check size={9} />}
@@ -165,7 +167,9 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
 
   return (
     <Fragment>
-      <tr
+      <motion.tr
+        layout="position"
+        transition={ROW_MOVE}
         className={`task-row group ${task.isDone ? 'is-completed' : ''}`}
         style={{ borderTop: '1px solid var(--mochi-border)', transition: 'opacity 0.2s' }}
       >
@@ -214,7 +218,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
               }}
               onBlur={() => { save('category', category.trim()); setCatEdit(null) }}
               placeholder="New category"
-              style={{ fontSize: '11px', background: 'var(--mochi-cream)', border: '1.5px solid var(--mochi-lavender-mid)', borderRadius: '99px', padding: '2px 8px', outline: 'none', color: 'var(--mochi-text)', width: '100%' }}
+              style={{ fontSize: '11px', background: 'var(--mochi-tint)', border: '1.5px solid var(--mochi-lavender-mid)', borderRadius: '99px', padding: '2px 8px', outline: 'none', color: 'var(--mochi-text)', width: '100%' }}
             />
           ) : catEdit === 'select' ? (
             <select
@@ -226,7 +230,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
                 setCategory(v); save('category', v); setCatEdit(null)
               }}
               onBlur={() => setCatEdit(null)}
-              style={{ fontSize: '11px', background: 'var(--mochi-cream)', border: '1.5px solid var(--mochi-border)', borderRadius: '8px', padding: '3px 6px', outline: 'none', color: 'var(--mochi-text)', width: '100%' }}
+              style={{ fontSize: '11px', background: 'var(--mochi-tint)', border: '1.5px solid var(--mochi-border)', borderRadius: '8px', padding: '3px 6px', outline: 'none', color: 'var(--mochi-text)', width: '100%' }}
             >
               <option value="">No category</option>
               {categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -272,7 +276,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
                 save('deadline', v ? new Date(v + 'T00:00:00').getTime() : null)
               }}
               onBlur={() => setDateEdit(false)}
-              style={{ fontSize: '11px', background: 'var(--mochi-cream)', border: '1.5px solid var(--mochi-border)', borderRadius: '8px', padding: '3px 6px', outline: 'none', color: 'var(--mochi-text)', width: '100%' }}
+              style={{ fontSize: '11px', background: 'var(--mochi-tint)', border: '1.5px solid var(--mochi-border)', borderRadius: '8px', padding: '3px 6px', outline: 'none', color: 'var(--mochi-text)', width: '100%' }}
             />
           ) : (
             <button
@@ -371,10 +375,8 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
               </button>
               <button
                 onClick={() => onDelete(task)}
-                className="p-1.5 rounded-lg"
+                className="p-1.5 rounded-lg mochi-hover-danger mochi-hover-fill"
                 style={{ color: 'var(--mochi-text-muted)' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--mochi-pink-dark)'; e.currentTarget.style.background = 'var(--mochi-pink)' }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--mochi-text-muted)'; e.currentTarget.style.background = 'transparent' }}
                 title="Delete"
               >
                 <Trash2 size={12} />
@@ -382,7 +384,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
             </div>
           </div>
         </td>
-      </tr>
+      </motion.tr>
 
       {/* Reminder portal */}
       {reminderOpen && (
@@ -417,7 +419,7 @@ export default function TaskList({ tasks, categories = [], filter = 'all', mochi
       <div className="todo-task-empty">
         <p>{tasks.length === 0 ? 'Nothing on your list yet. Add homework, a project or an exam to get started.' : `No ${filter} tasks right now.`}</p>
         {tasks.length === 0 && onAddTask && (
-          <button type="button" onClick={onAddTask} className="todo-page__add-task">
+          <button type="button" onClick={onAddTask} className="mochi-btn mochi-btn--primary">
             <Plus size={12} aria-hidden="true" /> Add your first task
           </button>
         )}
@@ -431,7 +433,7 @@ export default function TaskList({ tasks, categories = [], filter = 'all', mochi
     <div className="todo-task-list">
       <table className="todo-task-table" style={{ width: '100%', fontSize: '12px', tableLayout: 'fixed' }}>
         <thead>
-          <tr style={{ background: 'var(--mochi-cream)', textTransform: 'uppercase', letterSpacing: '0.08em', fontSize: '10px', color: 'var(--mochi-text-muted)' }}>
+          <tr className="mochi-label" style={{ background: 'var(--mochi-tint)' }}>
             <th style={{ width: 3, padding: 0 }} />
             <th style={{ textAlign: 'left', padding: '10px 12px' }}>Task</th>
             <th style={{ textAlign: 'left', padding: '10px 12px' }}>Subject</th>
@@ -447,10 +449,10 @@ export default function TaskList({ tasks, categories = [], filter = 'all', mochi
           {/* Completed section divider */}
           {done.length > 0 && active.length > 0 && (
             <tr className="task-list-completed-divider">
-              <td colSpan={7} style={{ padding: '6px 16px', background: 'var(--mochi-cream)' }}>
+              <td colSpan={7} style={{ padding: '6px 16px', background: 'var(--mochi-tint)' }}>
                 <div className="flex items-center gap-3">
                   <div style={{ flex: 1, height: 1, background: 'var(--mochi-border)' }} />
-                  <span style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', color: 'var(--mochi-text-muted)', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+                  <span className="mochi-label" style={{ whiteSpace: 'nowrap' }}>
                     Completed · {done.length}
                   </span>
                   <div style={{ flex: 1, height: 1, background: 'var(--mochi-border)' }} />

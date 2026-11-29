@@ -1,18 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Check, Pencil, Trash2, X } from 'lucide-react'
-
-const fieldStyle = {
-  background: 'var(--mochi-cream)',
-  border: '1.5px solid var(--mochi-border)',
-  color: 'var(--mochi-text)',
-  borderRadius: '10px',
-  padding: '6px 10px',
-  fontSize: '12px',
-  outline: 'none',
-  width: '100%',
-  boxSizing: 'border-box',
-}
-
+
 const formatDate = (ts) => {
   if (!ts) return 'No deadline'
   const d = new Date(ts)
@@ -70,7 +58,7 @@ export default function TaskCard({ task, onToggleDone, onDelete, onUpdate }) {
 
         <div className="flex-1 flex flex-col gap-1">
           {isEditing ? (
-            <input value={title} onChange={(e) => setTitle(e.target.value)} style={fieldStyle} />
+            <input className="mochi-field w-full" value={title} onChange={(e) => setTitle(e.target.value)} />
           ) : (
             <div
               className="text-sm font-semibold"
@@ -82,7 +70,7 @@ export default function TaskCard({ task, onToggleDone, onDelete, onUpdate }) {
 
           <div className="flex flex-wrap items-center gap-2">
             {isEditing ? (
-              <input value={category} onChange={(e) => setCategory(e.target.value)} style={fieldStyle} />
+              <input className="mochi-field w-full" value={category} onChange={(e) => setCategory(e.target.value)} />
             ) : (
               <span
                 className="text-[10px] px-2 py-1 rounded-full"
@@ -93,7 +81,7 @@ export default function TaskCard({ task, onToggleDone, onDelete, onUpdate }) {
             )}
 
             {isEditing ? (
-              <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} style={fieldStyle} />
+              <input className="mochi-field w-full" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
             ) : (
               <span className="text-[10px] font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>
                 {deadlineLabel}

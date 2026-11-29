@@ -7,6 +7,7 @@ import useStore from '../../app/store/useStore'
 import { generateSchedule } from '../../shared/lib/gemini'
 import ExportModal from './components/ExportModal'
 import mochiSchedule from '../../assets/mascots/mochi-schedule.png'
+import PageHeader from '../../shared/components/PageHeader'
 
 // ── Constants ──────────────────────────────────────────────────
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -44,19 +45,9 @@ const parseTimeForSort = (t) => {
   return h * 60 + min
 }
 
-const fieldStyle = {
-  background: 'var(--mochi-cream)',
-  border: '1.5px solid var(--mochi-border)',
-  color: 'var(--mochi-text)',
-  borderRadius: '10px',
-  padding: '4px 10px',
-  fontSize: '12px',
-  outline: 'none',
-}
-
 function DaySelect({ value, onChange, style }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} style={{ ...fieldStyle, ...style }}>
+    <select className="mochi-field" value={value} onChange={(e) => onChange(e.target.value)} style={style}>
       {DAYS.map((d) => <option key={d} value={d}>{d}</option>)}
     </select>
   )
@@ -368,7 +359,7 @@ export default function SchedulePage() {
   return (
     <>
     <datalist id="mochi-subject-options">{courses.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.name} />)}</datalist>
-    <div className="schedule-page h-full flex overflow-hidden" style={{ background: 'var(--mochi-cream)' }}>
+    <div className="schedule-page h-full flex overflow-hidden" style={{ background: 'var(--mochi-page)' }}>
 
       {/* ── Left panel ── */}
       <div
@@ -377,7 +368,7 @@ export default function SchedulePage() {
       >
         {/* ── Sections ── */}
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>
+          <p className="mochi-label">
             Sections
           </p>
           <button
@@ -385,10 +376,8 @@ export default function SchedulePage() {
               setShowNewSection(true)
               setNewSectionColor(SECTION_COLOR_CYCLE[scheduleSections.length % SECTION_COLOR_CYCLE.length])
             }}
-            className="p-1 rounded-lg transition"
+            className="p-1 rounded-lg transition mochi-hover-text"
             style={{ color: 'var(--mochi-text-muted)' }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-text)')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}
           >
             <Plus size={13} />
           </button>
@@ -402,12 +391,12 @@ export default function SchedulePage() {
             return editingSectionId === section.id ? (
               <div key={section.id} className="flex flex-col gap-2 px-2 py-2 rounded-xl"
                 style={{ background: 'var(--mochi-cream)', border: '1.5px solid var(--mochi-border)' }}>
-                <input
+                <input className="mochi-field"
                   autoFocus
                   value={sectionEditName}
                   onChange={(e) => setSectionEditName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') saveSectionEdit(); if (e.key === 'Escape') setEditingSectionId(null) }}
-                  style={{ ...fieldStyle, fontSize: '11px', padding: '3px 8px' }}
+                  style={{ fontSize: '11px', padding: '3px 8px' }}
                 />
                 <div className="flex items-center justify-between">
                   <ColorPicker value={sectionEditColor} onChange={setSectionEditColor} />
@@ -426,13 +415,11 @@ export default function SchedulePage() {
             ) : (
               <div
                 key={section.id}
-                className="group flex items-center gap-2 w-full px-3 py-2 rounded-xl transition cursor-pointer"
+                className="group flex items-center gap-2 w-full px-3 py-2 rounded-xl transition cursor-pointer mochi-hover-fill"
                 style={isActive
                   ? { background: colors.bg, border: `1.5px solid ${colors.border}` }
                   : { background: 'transparent', border: '1.5px solid transparent' }}
                 onClick={() => setActiveSectionId(section.id)}
-                onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = 'var(--mochi-cream)' }}
-                onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent' }}
               >
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.text }} />
                 <span className="flex-1 text-xs font-semibold truncate" style={{ color: isActive ? colors.text : 'var(--mochi-text)' }}>
@@ -456,10 +443,8 @@ export default function SchedulePage() {
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); handleDeleteSection(section.id) }}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded transition"
+                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded transition mochi-hover-danger"
                   style={{ color: isActive ? colors.text : 'var(--mochi-text-muted)' }}
-                  onMouseEnter={(ev) => (ev.currentTarget.style.color = 'var(--mochi-danger)')}
-                  onMouseLeave={(ev) => (ev.currentTarget.style.color = isActive ? colors.text : 'var(--mochi-text-muted)')}
                 >
                   <Trash2 size={10} />
                 </button>
@@ -471,13 +456,13 @@ export default function SchedulePage() {
           {showNewSection && (
             <div className="flex flex-col gap-2 px-2 py-2 rounded-xl"
               style={{ background: 'var(--mochi-cream)', border: '1.5px solid var(--mochi-border)' }}>
-              <input
+              <input className="mochi-field"
                 autoFocus
                 value={newSectionName}
                 onChange={(e) => setNewSectionName(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleCreateSection(); if (e.key === 'Escape') setShowNewSection(false) }}
                 placeholder="Section name (e.g. 1st Semester)"
-                style={{ ...fieldStyle, fontSize: '11px', padding: '3px 8px' }}
+                style={{ fontSize: '11px', padding: '3px 8px' }}
               />
               <div className="flex items-center justify-between">
                 <ColorPicker value={newSectionColor} onChange={setNewSectionColor} />
@@ -509,7 +494,7 @@ export default function SchedulePage() {
         <div style={{ height: '1px', background: 'var(--mochi-border)', flexShrink: 0 }} />
 
         {/* ── Parse from image ── */}
-        <p className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>
+        <p className="mochi-label">
           Parse from image
         </p>
 
@@ -609,44 +594,43 @@ export default function SchedulePage() {
         )}
 
         {/* Table header */}
-        <header className="schedule-page__header">
-          <div className="schedule-page__heading">
-            <img src={mochiSchedule} alt="Mochi reading a class schedule" />
-            <div>
-              <h1>Schedule</h1>
+        <div className="schedule-page__header">
+          <PageHeader
+            title="Schedule"
+            mascot={mochiSchedule}
+            mascotAlt="Mochi reading a class schedule"
+            subtitle={(
               <div className="schedule-page__section-row">
                 <p>{activeSection?.name || 'All sections'}</p>
-                <div className="schedule-page__title-actions">
-                  <button onClick={() => setShowExport(true)} className="schedule-page__action">
-                    <Download size={14} />Export
-                  </button>
-                  <button onClick={() => setShowEditor((value) => !value)} className="schedule-page__action" aria-pressed={showEditor}>
-                    <Pencil size={14} />{showEditor ? 'Done' : 'Edit'}
-                  </button>
-                </div>
+                <button type="button" onClick={() => setShowExport(true)} className="mochi-btn mochi-btn--secondary mochi-btn--sm">
+                  <Download size={14} aria-hidden="true" />Export
+                </button>
+                <button type="button" onClick={() => setShowEditor((value) => !value)} className="mochi-btn mochi-btn--secondary mochi-btn--sm" aria-pressed={showEditor}>
+                  <Pencil size={14} aria-hidden="true" />{showEditor ? 'Done' : 'Edit'}
+                </button>
               </div>
-            </div>
-          </div>
-          <div className="schedule-page__header-actions">
-            <div className="schedule-page__section-menu">
-              <button type="button" className="schedule-page__section-trigger" onClick={() => setShowSectionMenu((value) => !value)} aria-expanded={showSectionMenu}>
-                <span>Your Sections</span><ChevronDown size={21} aria-hidden="true" />
-              </button>
-              {showSectionMenu && (
-                <div className="schedule-page__section-dropdown">
-                  {scheduleSections.map((section) => (
-                    <button key={section.id} type="button" className={section.id === activeSectionId ? 'is-active' : ''} onClick={() => { setActiveSectionId(section.id); setShowSectionMenu(false) }}>
-                      {section.name}
+            )}
+            actions={(
+              <div className="schedule-page__section-menu">
+                <button type="button" className="mochi-btn mochi-btn--primary" onClick={() => setShowSectionMenu((value) => !value)} aria-expanded={showSectionMenu}>
+                  Your sections<ChevronDown size={18} aria-hidden="true" />
+                </button>
+                {showSectionMenu && (
+                  <div className="schedule-page__section-dropdown">
+                    {scheduleSections.map((section) => (
+                      <button key={section.id} type="button" className={section.id === activeSectionId ? 'is-active' : ''} onClick={() => { setActiveSectionId(section.id); setShowSectionMenu(false) }}>
+                        {section.name}
+                      </button>
+                    ))}
+                    <button type="button" className="schedule-page__add-section" onClick={() => { setShowSectionMenu(false); openGenerator() }}>
+                      <Plus size={16} aria-hidden="true" />Add new
                     </button>
-                  ))}
-                  <button type="button" className="schedule-page__add-section" onClick={() => { setShowSectionMenu(false); openGenerator() }}>
-                    <Plus size={16} />Add new
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
+                  </div>
+                )}
+              </div>
+            )}
+          />
+        </div>
 
         {/* Content */}
         <div className="schedule-page__canvas-wrap flex-1 overflow-auto">
@@ -659,28 +643,28 @@ export default function SchedulePage() {
               style={{ background: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-peach-mid)' }}
             >
               <DaySelect value={addForm.day} onChange={(v) => setAddForm((f) => ({ ...f, day: v }))} />
-              <input
+              <input className="mochi-field"
                 autoFocus
                 value={addForm.time}
                 onChange={(e) => setAddForm((f) => ({ ...f, time: e.target.value }))}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleAddRow(); if (e.key === 'Escape') setShowAddForm(false) }}
                 placeholder="8:00 AM - 9:00 AM"
-                style={{ ...fieldStyle, width: '148px' }}
+                style={{ width: '148px' }}
               />
-              <input
+              <input className="mochi-field"
                 value={addForm.subject}
                 list="mochi-subject-options"
                 onChange={(e) => setAddForm((f) => ({ ...f, subject: e.target.value }))}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleAddRow(); if (e.key === 'Escape') setShowAddForm(false) }}
                 placeholder="Subject / class name"
-                style={{ ...fieldStyle, flex: 1 }}
+                style={{ flex: 1 }}
               />
-              <input
+              <input className="mochi-field"
                 value={addForm.room}
                 onChange={(e) => setAddForm((f) => ({ ...f, room: e.target.value }))}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleAddRow(); if (e.key === 'Escape') setShowAddForm(false) }}
                 placeholder="Room"
-                style={{ ...fieldStyle, width: '90px' }}
+                style={{ width: '90px' }}
               />
               <button onClick={handleAddRow} disabled={!addForm.subject.trim()} className="p-1.5 rounded-lg"
                 style={{ color: addForm.subject.trim() ? 'var(--mochi-mint-dark)' : 'var(--mochi-text-muted)', background: addForm.subject.trim() ? 'var(--mochi-mint)' : 'transparent' }}>
@@ -710,26 +694,26 @@ export default function SchedulePage() {
                           style={{ background: 'var(--mochi-surface)', border: `1.5px solid ${colors.border}` }}
                         >
                           <DaySelect value={editForm.day} onChange={(v) => setEditForm((f) => ({ ...f, day: v }))} />
-                          <input
+                          <input className="mochi-field"
                             autoFocus
                             value={editForm.time}
                             onChange={(e) => setEditForm((f) => ({ ...f, time: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }}
-                            style={{ ...fieldStyle, width: '150px' }}
+                            style={{ width: '150px' }}
                           />
-                          <input
+                          <input className="mochi-field"
                             value={editForm.subject}
                             list="mochi-subject-options"
                             onChange={(e) => setEditForm((f) => ({ ...f, subject: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }}
-                            style={{ ...fieldStyle, flex: 1 }}
+                            style={{ flex: 1 }}
                           />
-                          <input
+                          <input className="mochi-field"
                             value={editForm.room}
                             onChange={(e) => setEditForm((f) => ({ ...f, room: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }}
                             placeholder="Room"
-                            style={{ ...fieldStyle, width: '90px' }}
+                            style={{ width: '90px' }}
                           />
                           <button onClick={saveEdit} className="p-1.5 rounded-lg"
                             style={{ color: 'var(--mochi-mint-dark)', background: 'var(--mochi-mint)' }}>
@@ -741,10 +725,8 @@ export default function SchedulePage() {
                         </div>
                       ) : (
                         <div
-                          className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition"
-                          style={{ background: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-border)' }}
-                          onMouseEnter={(e) => (e.currentTarget.style.borderColor = colors.border)}
-                          onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--mochi-border)')}
+                          className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition mochi-hover-border"
+                          style={{ '--hover-border': colors.border, background: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-border)' }}
                         >
                           <span className="text-xs font-semibold w-40 flex-shrink-0" style={{ color: 'var(--mochi-text-muted)' }}>
                             {item.time || <span style={{ opacity: 0.4 }}>No time</span>}
@@ -759,16 +741,12 @@ export default function SchedulePage() {
                             </span>
                           )}
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition flex-shrink-0">
-                            <button onClick={() => startEdit(item)} className="p-1.5 rounded-lg"
-                              style={{ color: 'var(--mochi-text-muted)' }}
-                              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-text)')}
-                              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}>
+                            <button onClick={() => startEdit(item)} className="p-1.5 rounded-lg mochi-hover-text"
+                              style={{ color: 'var(--mochi-text-muted)' }}>
                               <Pencil size={12} />
                             </button>
-                            <button onClick={() => deleteScheduleItem(item.id)} className="p-1.5 rounded-lg"
-                              style={{ color: 'var(--mochi-text-muted)' }}
-                              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-danger)')}
-                              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}>
+                            <button onClick={() => deleteScheduleItem(item.id)} className="p-1.5 rounded-lg mochi-hover-danger"
+                              style={{ color: 'var(--mochi-text-muted)' }}>
                               <Trash2 size={12} />
                             </button>
                           </div>
@@ -786,26 +764,26 @@ export default function SchedulePage() {
                           style={{ background: 'var(--mochi-peach)', border: `1.5px solid ${colors.border}` }}
                         >
                           <DaySelect value={pendingEditForm.day} onChange={(v) => setPendingEditForm((f) => ({ ...f, day: v }))} />
-                          <input
+                          <input className="mochi-field"
                             autoFocus
                             value={pendingEditForm.time}
                             onChange={(e) => setPendingEditForm((f) => ({ ...f, time: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') savePendingEdit(); if (e.key === 'Escape') setEditingPendingId(null) }}
-                            style={{ ...fieldStyle, width: '150px' }}
+                            style={{ width: '150px' }}
                           />
-                          <input
+                          <input className="mochi-field"
                             value={pendingEditForm.subject}
                             list="mochi-subject-options"
                             onChange={(e) => setPendingEditForm((f) => ({ ...f, subject: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') savePendingEdit(); if (e.key === 'Escape') setEditingPendingId(null) }}
-                            style={{ ...fieldStyle, flex: 1 }}
+                            style={{ flex: 1 }}
                           />
-                          <input
+                          <input className="mochi-field"
                             value={pendingEditForm.room}
                             onChange={(e) => setPendingEditForm((f) => ({ ...f, room: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') savePendingEdit(); if (e.key === 'Escape') setEditingPendingId(null) }}
                             placeholder="Room"
-                            style={{ ...fieldStyle, width: '90px' }}
+                            style={{ width: '90px' }}
                           />
                           <button onClick={savePendingEdit} className="p-1.5 rounded-lg"
                             style={{ color: 'var(--mochi-mint-dark)', background: 'var(--mochi-mint)' }}>
@@ -837,16 +815,12 @@ export default function SchedulePage() {
                             </span>
                           )}
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition flex-shrink-0">
-                            <button onClick={() => startEditPending(item)} className="p-1.5 rounded-lg"
-                              style={{ color: 'var(--mochi-peach-dark)' }}
-                              onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.7')}
-                              onMouseLeave={(e) => (e.currentTarget.style.opacity = '1')}>
+                            <button onClick={() => startEditPending(item)} className="p-1.5 rounded-lg mochi-hover-dim"
+                              style={{ color: 'var(--mochi-peach-dark)' }}>
                               <Pencil size={12} />
                             </button>
-                            <button onClick={() => deletePending(item.tempId)} className="p-1.5 rounded-lg"
-                              style={{ color: 'var(--mochi-peach-dark)' }}
-                              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-danger)')}
-                              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-peach-dark)')}>
+                            <button onClick={() => deletePending(item.tempId)} className="p-1.5 rounded-lg mochi-hover-danger"
+                              style={{ color: 'var(--mochi-peach-dark)' }}>
                               <Trash2 size={12} />
                             </button>
                           </div>

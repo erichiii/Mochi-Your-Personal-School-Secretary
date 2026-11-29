@@ -4,7 +4,10 @@ import useStore from '../../app/store/useStore'
 import TaskForm from './components/TaskForm'
 import TaskList from './components/TaskList'
 import TaskProgress from './components/TaskProgress'
+import PageHeader from '../../shared/components/PageHeader'
 import mochiTodo from '../../assets/mascots/mochi-todo.png'
+
+const FILTERS = [['all', 'All'], ['today', 'Today'], ['upcoming', 'Upcoming'], ['completed', 'Completed']]
 
 const fmtReminderOffset = (minutes) => {
   if (minutes < 60)   return `${minutes} min`
@@ -34,11 +37,6 @@ export default function TodoPage() {
   const [mochiArrange, setMochiArrange] = useState(false)
 
   useEffect(() => { loadTasks(); loadCourses() }, [loadTasks, loadCourses])
-
-  const stats = useMemo(() => {
-    const done = tasks.filter((t) => t.isDone).length
-    return { total: tasks.length, done }
-  }, [tasks])
 
   // Every Subject (including ones that only exist in your schedule) is offered as a category.
   const categories = useMemo(() => {
@@ -129,37 +127,22 @@ export default function TodoPage() {
   const handleDelete      = async (task) => deleteTask(task.id)
 
   return (
-    <div className="todo-page h-full overflow-y-auto">
-      <div className="todo-page__inner">
-
-        {/* ── Header ──────────────────────────────────────────── */}
-        <div className="todo-page__header stagger-item" style={{ '--delay': '0ms' }}>
-          {/* Left: title + stat */}
-          <div className="flex items-center gap-3">
-            <img src={mochiTodo} alt="Mochi ready to help with tasks" style={{ width: '54px', height: '54px', objectFit: 'contain', imageRendering: 'pixelated' }} />
-            <div className="todo-page__heading-copy">
-            <h1>To-do</h1>
-            <p>
-              {stats.done} of {stats.total} tasks completed
-            </p>
-            </div>
-          </div>
-
-          {/* Right: actions */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              type="button"
-              onClick={() => setFormOpen((v) => !v)}
-              className="todo-page__add-task"
-            >
-              {formOpen ? <><X size={12} /> Cancel</> : <><Plus size={12} /> Add task</>}
+    <main className="mochi-page">
+      <div className="mochi-page__inner">
+        <PageHeader
+          title="To-do"
+          mascot={mochiTodo}
+          mascotAlt="Mochi ready to help with tasks"
+          actions={!formOpen && (
+            <button type="button" onClick={() => setFormOpen(true)} className="mochi-btn mochi-btn--primary">
+              <Plus size={16} aria-hidden="true" /> Add task
             </button>
-          </div>
-        </div>
+          )}
+        />
 
         {/* ── Task form (conditional) ──────────────────────────── */}
         {formOpen && (
-          <div className="todo-page__form stagger-item" style={{ '--delay': '0ms' }}>
+          <div className="todo-page__form">
             <TaskForm
               onCreate={handleCreate}
               categories={categories}
@@ -193,7 +176,7 @@ export default function TodoPage() {
         )}
 
         {/* ── Today + Progress panels ──────────────────────────── */}
-        <div className="todo-page__summary-grid stagger-item" style={{ '--delay': '80ms' }}>
+        <div className="todo-page__summary-grid">
           {/* Tasks Today */}
           <div className="todo-page__summary-card">
             <p className="todo-page__weekly-heading">{taskHeading}</p>
@@ -216,16 +199,14 @@ export default function TodoPage() {
         </div>
 
         {/* ── Task list ────────────────────────────────────────── */}
-        <section className="todo-page__tasks stagger-item" style={{ '--delay': '160ms' }}>
+        <section className="todo-page__tasks">
           <div className="todo-page__tasks-heading">
-            <nav className="todo-page__filters" aria-label="Task filters">
-              {['all', 'today', 'upcoming', 'completed'].map((item) => <button key={item} type="button" className={filter === item ? 'is-active' : ''} onClick={() => setFilter(item)}>{item}</button>)}
-            </nav>
-            <div className="todo-page__arrange-control">
-              <button type="button" aria-pressed={mochiArrange} className={mochiArrange ? 'is-active' : ''} onClick={() => setMochiArrange((value) => !value)} title="Mochi sorts by due date, assessment weight, estimated effort, and urgency.">
-                <Sparkles size={14} /> {mochiArrange ? 'Mochi arranged' : 'Let Mochi arrange?'}
-              </button>
+            <div className="mochi-segmented" role="group" aria-label="Show tasks">
+              {FILTERS.map(([key, label]) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{label}</button>)}
             </div>
+            <button type="button" aria-pressed={mochiArrange} className="mochi-chip" onClick={() => setMochiArrange((value) => !value)} title="Mochi sorts by due date, assessment weight, estimated effort, and urgency.">
+              <Sparkles size={14} aria-hidden="true" /> {mochiArrange ? 'Mochi arranged' : 'Let Mochi arrange?'}
+            </button>
           </div>
           <TaskList
             tasks={tasks}
@@ -241,6 +222,6 @@ export default function TodoPage() {
         </section>
 
       </div>
-    </div>
+    </main>
   )
 }

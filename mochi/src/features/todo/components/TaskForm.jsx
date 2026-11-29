@@ -1,17 +1,5 @@
 import { useRef, useState } from 'react'
-import { Calendar, Check, Plus, X } from 'lucide-react'
-
-const fieldStyle = {
-  background: 'var(--mochi-cream)',
-  border: '1.5px solid var(--mochi-border)',
-  color: 'var(--mochi-text)',
-  borderRadius: '12px',
-  padding: '8px 12px',
-  fontSize: '12px',
-  outline: 'none',
-  width: '100%',
-  boxSizing: 'border-box',
-}
+import { Calendar, Check, Plus } from 'lucide-react'
 
 const EFFORT_LABELS = ['', 'Very easy', 'Easy', 'Medium', 'Hard', 'Very hard']
 
@@ -70,24 +58,23 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
-        <label style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--mochi-text-muted)' }}>
+        <label className="mochi-label">
           Task
         </label>
-        <input
+        <input className="mochi-field w-full"
           autoFocus
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Read Chapter 5"
-          style={fieldStyle}
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-2">
-          <label style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--mochi-text-muted)' }}>
+          <label className="mochi-label">
             Category
           </label>
-          <select
+          <select className="mochi-field w-full"
             value={categoryMode === 'custom' ? '__custom__' : (category || '')}
             onChange={(e) => {
               const value = e.target.value
@@ -99,7 +86,6 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
               setCategoryMode('select')
               setCategory(value)
             }}
-            style={fieldStyle}
           >
             <option value="">Select category</option>
             {categories.map((c) => (
@@ -108,26 +94,25 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
             <option value="__custom__">Add new category…</option>
           </select>
           {categoryMode === 'custom' && (
-            <input
+            <input className="mochi-field w-full"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="New category"
-              style={fieldStyle}
             />
           )}
         </div>
 
         <div className="flex flex-col gap-2">
-          <label style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--mochi-text-muted)' }}>
+          <label className="mochi-label">
             Deadline
           </label>
           <div className="flex items-center gap-2">
-            <input
+            <input className="mochi-field w-full"
               ref={deadlineRef}
               type="date"
               value={deadline}
               onChange={(e) => setDeadline(e.target.value)}
-              style={{ ...fieldStyle, appearance: 'auto', WebkitAppearance: 'auto' }}
+              style={{ appearance: 'auto', WebkitAppearance: 'auto' }}
             />
             <button
               type="button"
@@ -145,7 +130,7 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
         </div>
 
         <div className="task-form__effort flex flex-col gap-2">
-          <label style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--mochi-text-muted)' }}>
+          <label className="mochi-label">
             Effort{' '}
             <span style={{ textTransform: 'none', fontWeight: 400, fontSize: '10px' }}>
               — {EFFORT_LABELS[effort]}
@@ -177,32 +162,22 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
       </div>
 
       <div className="flex flex-col gap-2">
-        <label style={{ fontSize: '10px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--mochi-text-muted)' }}>
+        <label className="mochi-label">
           Additional notes
         </label>
-        <input
+        <input className="mochi-field w-full"
           value={additionalNotes}
           onChange={(e) => setAdditionalNotes(e.target.value)}
           placeholder="Optional context or links"
-          style={fieldStyle}
         />
       </div>
 
       <div className="flex items-center gap-2">
-        <button
-          type="submit"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition"
-          style={{ background: 'var(--mochi-mint)', color: 'var(--mochi-mint-dark)', border: '1.5px solid var(--mochi-mint-mid)' }}
-        >
-          {isEditing ? <><Check size={12} /> Save changes</> : <><Plus size={12} /> Add task</>}
+        <button type="submit" className="mochi-btn mochi-btn--primary">
+          {isEditing ? <><Check size={16} aria-hidden="true" /> Save changes</> : <><Plus size={16} aria-hidden="true" /> Add task</>}
         </button>
-        <button
-          type="button"
-          onClick={handleCancel}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition"
-          style={{ color: 'var(--mochi-text-muted)', border: '1.5px solid var(--mochi-border)' }}
-        >
-          <X size={12} /> Cancel
+        <button type="button" onClick={handleCancel} className="mochi-btn mochi-btn--ghost">
+          Cancel
         </button>
       </div>
     </form>

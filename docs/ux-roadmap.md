@@ -33,19 +33,31 @@ between features.
 - [x] **Review cards:** the one-sided colour bar is replaced by a subject colour dot (an impeccable ban).
 - [x] **Cleanup:** the unused Vite template files (`App.css`, `hero.png`, `react.svg`, `vite.svg`) and the unused Modak font are removed.
 
-## Phase 2: One component vocabulary
+## Phase 2: One component vocabulary (done)
 
-Goal: every page looks like the same app. Today each page invents its own header, buttons,
-tabs and gutters.
+Goal: every page looks like the same app. Before this, each page invented its own header,
+buttons, tabs and gutters.
 
-- `PageHeader` (mascot + title + actions) shared by Notes, Review, To-do and Schedule, with one
-  page background and one content width.
-- Shared `Button` (primary / secondary / ghost), `Tabs`, `Chip` and `Panel` primitives. They replace
-  most of the ~640 inline `style={{}}` blocks and the 25 `onMouseEnter` hover hacks.
-- Update `skills/mochi-ui/SKILL.md` to the real tokens (it still describes the old pastel/Fraunces look).
-- Motion with `motion`, only where it shows a state change: card flip, task check-off,
-  tab/route crossfade, list add/remove. 150–250 ms, reduced-motion aware.
-- Skeletons for list loading, plus toasts with Undo for deletes.
+- [x] **`PageHeader`** (mascot or icon, title, subtitle, actions) on Notes, Review, To-do and
+      Schedule. Every page uses the `.mochi-page` shell, one `--mochi-page` background and one content width.
+- [x] **Primitives in `index.css`:** `mochi-btn` (primary / secondary / ghost / danger, sm),
+      `mochi-segmented`, `mochi-chip`, `mochi-field` and `mochi-label`.
+      - About 50 inline button styles and 6 duplicate `fieldStyle` objects are replaced; `review/components/styles.js` is deleted.
+- [x] **CSS hover helpers** replace 23 `onMouseEnter`/`onMouseLeave` style hacks.
+- [x] **Tokens:** new `--mochi-page` and `--mochi-tint` replace hardcoded light pinks, which removes several
+      dark-mode `!important` patches. The old To-do and Notes header CSS is deleted.
+- [x] **Contrast and semantics:**
+      - To-do filters are a segmented control with `aria-pressed`. They used to be pink-mid text at about 3:1.
+      - Notes "New note" and its search placeholder meet 4.5:1.
+      - ConfirmModal is a real `alertdialog` that focuses Cancel and fits on phones.
+- [x] **Sentence-case labels:** about 35 all-caps micro-labels are now `mochi-label`.
+- [x] **Motion:**
+      - Section crossfade (`SectionFade`), a slide for the next flashcard, and completed tasks gliding to Completed.
+      - `MotionConfig reducedMotion="user"`.
+      - The staggered page-load entrance is removed.
+- [x] **Docs:** `skills/mochi-ui/SKILL.md` is rewritten to match the real design system.
+- Moved to Phase 3: toasts with Undo for deletes.
+- Needs art: Review has no mascot yet, so it uses an icon in `PageHeader`.
 
 ## Phase 3: Connected studying (the differentiator)
 
@@ -55,6 +67,7 @@ tabs and gutters.
 - "Make a study set" button inside the note editor (the AI panel is currently unreachable).
 - Mind-map positions saved.
 - Works without an AI key: manual cards and quiz questions are first-class.
+- Toasts with Undo for deletes (from Phase 2), so a slip is never permanent.
 
 ## Phase 4: Reach
 

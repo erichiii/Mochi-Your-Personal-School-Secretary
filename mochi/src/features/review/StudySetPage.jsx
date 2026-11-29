@@ -43,7 +43,7 @@ export default function StudySetPage({ setId, tab }) {
   }
 
   return (
-    <div className="flex h-full flex-col overflow-hidden" style={{ background: 'var(--mochi-cream)' }}>
+    <div className="flex h-full flex-col overflow-hidden" style={{ background: 'var(--mochi-page)' }}>
       <header className="flex flex-col gap-3 px-5 pt-5 sm:px-8" style={{ borderBottom: '2px solid var(--mochi-pink-mid)' }}>
         <Link to="/review" className="flex w-fit items-center gap-1.5 text-sm font-bold" style={{ color: 'var(--mochi-pink-dark)', textDecoration: 'none' }}><ArrowLeft size={16} /> Review</Link>
         <div className="flex flex-wrap items-center gap-3">

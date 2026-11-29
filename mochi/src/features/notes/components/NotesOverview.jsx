@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BookOpen, Check, ChevronDown, FileText, Folder, MoreVertical, Plus, Search, Trash2, X } from 'lucide-react'
 import useStore from '../../../app/store/useStore'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
+import PageHeader from '../../../shared/components/PageHeader'
 import notesMascot from '../../../assets/mascots/mochi-notes.png'
 
 const stripHtml = (html) => (html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -117,102 +118,105 @@ export default function NotesOverview({ onOpenWorkspace }) {
   const startCreating = (type) => { setCreating(type); setName(''); setMenuOpen(false) }
 
   return (
-    <main className="notes-overview">
-      <header className="notes-overview__header">
-        <div className="notes-overview__title-wrap">
-          <img src={notesMascot} alt="Mochi reading beside a stack of books" className="notes-overview__mascot" />
-          <h1 className="mochi-page-title notes-overview__title">Notes</h1>
-        </div>
-        <div className="notes-overview__actions">
-          <label className="notes-search">
-            <Search size={22} aria-hidden="true" />
-            <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search notes" aria-label="Search notes" />
-            {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search"><X size={17} /></button>}
-          </label>
-          <div className="notes-new-menu">
-            <button type="button" className="notes-new-button" onClick={handleNewNote}><Plus size={28} aria-hidden="true" /><span>New</span></button>
-            <button type="button" className="notes-new-chevron" onClick={() => setMenuOpen((open) => !open)} aria-label="Show new item options" aria-expanded={menuOpen}><ChevronDown size={25} aria-hidden="true" /></button>
-            {menuOpen && <div className="notes-new-dropdown">
-              <button type="button" onClick={() => startCreating('folder')}><Folder size={25} /> Folder</button>
-              <button type="button" onClick={() => startCreating('notebook')}><BookOpen size={25} /> Notebook</button>
-            </div>}
+    <main className="mochi-page notes-overview">
+      <div className="mochi-page__inner">
+        <PageHeader
+          title="Notes"
+          mascot={notesMascot}
+          mascotAlt="Mochi reading beside a stack of books"
+          actions={(
+            <>
+              <label className="notes-search">
+                <Search size={20} aria-hidden="true" />
+                <input type="search" name="notes-search" autoComplete="off" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search notes…" aria-label="Search notes" />
+                {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search"><X size={17} /></button>}
+              </label>
+              <div className="notes-new-menu">
+                <button type="button" className="notes-new-button" onClick={handleNewNote}><Plus size={18} aria-hidden="true" /><span>New note</span></button>
+                <button type="button" className="notes-new-chevron" onClick={() => setMenuOpen((open) => !open)} aria-label="More things to create" aria-expanded={menuOpen}><ChevronDown size={18} aria-hidden="true" /></button>
+                {menuOpen && <div className="notes-new-dropdown">
+                  <button type="button" onClick={() => startCreating('folder')}><Folder size={20} aria-hidden="true" /> Folder</button>
+                  <button type="button" onClick={() => startCreating('notebook')}><BookOpen size={20} aria-hidden="true" /> Notebook</button>
+                </div>}
+              </div>
+            </>
+          )}
+        />
+  
+        <section className="notes-overview__folders" aria-labelledby="folders-heading">
+          <h2 id="folders-heading">Folders</h2>
+          <div className="notes-folder-list">
+            <button type="button" onClick={() => selectFolder(null)} className={`notes-folder-pill ${activeSubjectFilter == null ? 'is-active' : ''}`}><Folder size={27} aria-hidden="true" /> All notes</button>
+            {folders.map((folder) => {
+              const isEditing = editingId === folder.id
+              return <div className={`notes-folder-pill-wrap ${selectedFolder?.id === folder.id ? 'is-active' : ''}`} key={folder.id}>
+                {isEditing ? <form className="notes-folder-rename-form" onSubmit={saveRename}>
+                  <Folder size={22} aria-hidden="true" />
+                  <input autoFocus value={editingName} onChange={(event) => setEditingName(event.target.value)} aria-label={`Rename folder ${folder.name}`} />
+                  <button type="submit" aria-label="Save folder name" title="Save"><Check size={16} /></button>
+                  <button type="button" onClick={cancelRename} aria-label="Cancel renaming" title="Cancel"><X size={16} /></button>
+                </form> : <>
+                  <button type="button" onClick={() => selectFolder(folder.id)} className={`notes-folder-pill ${selectedFolder?.id === folder.id ? 'is-active' : ''}`}><Folder size={27} aria-hidden="true" /> <span>{folder.name}</span></button>
+                  <div className="notes-item-menu">
+                    <button type="button" className="notes-item-menu__trigger" onClick={() => setItemMenuId(itemMenuId === folder.id ? null : folder.id)} aria-label={`Options for folder ${folder.name}`} aria-expanded={itemMenuId === folder.id}><MoreVertical size={19} /></button>
+                    {itemMenuId === folder.id && <div className="notes-item-menu__dropdown" role="menu">
+                      <button type="button" onClick={() => startRename(folder)}><FileText size={15} /> Rename</button>
+                      <button type="button" onClick={() => { setItemMenuId(null); handleDelete(folder) }}><Trash2 size={15} /> Delete</button>
+                    </div>}
+                  </div>
+                </>}
+              </div>
+            })}
           </div>
-        </div>
-      </header>
-
-      <section className="notes-overview__folders" aria-labelledby="folders-heading">
-        <h2 id="folders-heading">Folders</h2>
-        <div className="notes-folder-list">
-          <button type="button" onClick={() => selectFolder(null)} className={`notes-folder-pill ${activeSubjectFilter == null ? 'is-active' : ''}`}><Folder size={27} aria-hidden="true" /> All notes</button>
-          {folders.map((folder) => {
-            const isEditing = editingId === folder.id
-            return <div className={`notes-folder-pill-wrap ${selectedFolder?.id === folder.id ? 'is-active' : ''}`} key={folder.id}>
-              {isEditing ? <form className="notes-folder-rename-form" onSubmit={saveRename}>
-                <Folder size={22} aria-hidden="true" />
-                <input autoFocus value={editingName} onChange={(event) => setEditingName(event.target.value)} aria-label={`Rename folder ${folder.name}`} />
-                <button type="submit" aria-label="Save folder name" title="Save"><Check size={16} /></button>
-                <button type="button" onClick={cancelRename} aria-label="Cancel renaming" title="Cancel"><X size={16} /></button>
-              </form> : <>
-                <button type="button" onClick={() => selectFolder(folder.id)} className={`notes-folder-pill ${selectedFolder?.id === folder.id ? 'is-active' : ''}`}><Folder size={27} aria-hidden="true" /> <span>{folder.name}</span></button>
-                <div className="notes-item-menu">
-                  <button type="button" className="notes-item-menu__trigger" onClick={() => setItemMenuId(itemMenuId === folder.id ? null : folder.id)} aria-label={`Options for folder ${folder.name}`} aria-expanded={itemMenuId === folder.id}><MoreVertical size={19} /></button>
-                  {itemMenuId === folder.id && <div className="notes-item-menu__dropdown" role="menu">
-                    <button type="button" onClick={() => startRename(folder)}><FileText size={15} /> Rename</button>
-                    <button type="button" onClick={() => { setItemMenuId(null); handleDelete(folder) }}><Trash2 size={15} /> Delete</button>
-                  </div>}
-                </div>
-              </>}
-            </div>
-          })}
-        </div>
-        {creating === 'folder' && <form className="notes-create-form" onSubmit={(event) => { event.preventDefault(); handleCreate() }}>
-          <Folder size={20} aria-hidden="true" /><input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Folder name" />
-          <button type="submit">Add</button><button type="button" className="notes-create-cancel" onClick={() => setCreating(null)} aria-label="Cancel creating folder"><X size={18} /></button>
-        </form>}
-      </section>
-
-      <section className="notes-overview__notebooks" aria-labelledby="notebooks-heading">
-        <div className="notes-overview__section-heading">
-          <h2 id="notebooks-heading">{query ? 'Search results' : selectedFolder ? `${selectedFolder.name} notebooks` : 'Notebooks'}</h2>
-          {selectedFolder && <span>{notebooks.length} {notebooks.length === 1 ? 'notebook' : 'notebooks'}</span>}
-        </div>
-        {creating === 'notebook' && <form className="notes-create-form" onSubmit={(event) => { event.preventDefault(); handleCreate() }}>
-          <BookOpen size={20} aria-hidden="true" /><input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Notebook name" />
-          <button type="submit">Add</button><button type="button" className="notes-create-cancel" onClick={() => setCreating(null)} aria-label="Cancel creating notebook"><X size={18} /></button>
-        </form>}
-        <div className="notes-notebook-list">
-          {visibleNotebooks.map((notebook) => {
-            const count = getNoteCount(notebook.id)
-            const isEditing = editingId === notebook.id
-            return <div key={notebook.id} className="notes-notebook-row">
-              {isEditing ? <form className="notes-notebook-rename-form" onSubmit={saveRename}>
-                <FileText size={27} aria-hidden="true" />
-                <input autoFocus value={editingName} onChange={(event) => setEditingName(event.target.value)} aria-label={`Rename notebook ${notebook.name}`} />
-                <button type="submit" aria-label="Save notebook name" title="Save"><Check size={17} /></button>
-                <button type="button" onClick={cancelRename} aria-label="Cancel renaming" title="Cancel"><X size={17} /></button>
-              </form> : <>
-                <button type="button" className="notes-notebook-row__open" onClick={() => openNotebook(notebook)}>
-                  <span className="notes-notebook-row__icon"><FileText size={27} aria-hidden="true" /></span><span className="notes-notebook-row__name">{notebook.name}</span><span className="notes-notebook-row__count">{count} {count === 1 ? 'note' : 'notes'}</span><ArrowRight size={31} aria-hidden="true" />
-                </button>
-                <div className="notes-item-menu">
-                  <button type="button" className="notes-item-menu__trigger" onClick={() => setItemMenuId(itemMenuId === notebook.id ? null : notebook.id)} aria-label={`Options for notebook ${notebook.name}`} aria-expanded={itemMenuId === notebook.id}><MoreVertical size={21} /></button>
-                  {itemMenuId === notebook.id && <div className="notes-item-menu__dropdown" role="menu">
-                    <button type="button" onClick={() => startRename(notebook)}><FileText size={15} /> Rename</button>
-                    <button type="button" onClick={() => { setItemMenuId(null); handleDelete(notebook) }}><Trash2 size={15} /> Delete</button>
-                  </div>}
-                </div>
-              </>}
-            </div>
-          })}
-          {visibleNotebooks.length === 0 && <div className="notes-overview__empty"><BookOpen size={36} aria-hidden="true" /><p>{query ? 'No notebooks or notes match that search.' : 'No notebooks here yet.'}</p></div>}
-        </div>
-      </section>
-      {confirmDelete && <ConfirmModal
-        title={confirmDelete.title}
-        message={confirmDelete.message}
-        onConfirm={confirmDelete.onConfirm}
-        onCancel={() => setConfirmDelete(null)}
-      />}
+          {creating === 'folder' && <form className="notes-create-form" onSubmit={(event) => { event.preventDefault(); handleCreate() }}>
+            <Folder size={20} aria-hidden="true" /><input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Folder name" />
+            <button type="submit">Add</button><button type="button" className="notes-create-cancel" onClick={() => setCreating(null)} aria-label="Cancel creating folder"><X size={18} /></button>
+          </form>}
+        </section>
+  
+        <section className="notes-overview__notebooks" aria-labelledby="notebooks-heading">
+          <div className="notes-overview__section-heading">
+            <h2 id="notebooks-heading">{query ? 'Search results' : selectedFolder ? `${selectedFolder.name} notebooks` : 'Notebooks'}</h2>
+            {selectedFolder && <span>{notebooks.length} {notebooks.length === 1 ? 'notebook' : 'notebooks'}</span>}
+          </div>
+          {creating === 'notebook' && <form className="notes-create-form" onSubmit={(event) => { event.preventDefault(); handleCreate() }}>
+            <BookOpen size={20} aria-hidden="true" /><input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="Notebook name" />
+            <button type="submit">Add</button><button type="button" className="notes-create-cancel" onClick={() => setCreating(null)} aria-label="Cancel creating notebook"><X size={18} /></button>
+          </form>}
+          <div className="notes-notebook-list">
+            {visibleNotebooks.map((notebook) => {
+              const count = getNoteCount(notebook.id)
+              const isEditing = editingId === notebook.id
+              return <div key={notebook.id} className="notes-notebook-row">
+                {isEditing ? <form className="notes-notebook-rename-form" onSubmit={saveRename}>
+                  <FileText size={27} aria-hidden="true" />
+                  <input autoFocus value={editingName} onChange={(event) => setEditingName(event.target.value)} aria-label={`Rename notebook ${notebook.name}`} />
+                  <button type="submit" aria-label="Save notebook name" title="Save"><Check size={17} /></button>
+                  <button type="button" onClick={cancelRename} aria-label="Cancel renaming" title="Cancel"><X size={17} /></button>
+                </form> : <>
+                  <button type="button" className="notes-notebook-row__open" onClick={() => openNotebook(notebook)}>
+                    <span className="notes-notebook-row__icon"><FileText size={27} aria-hidden="true" /></span><span className="notes-notebook-row__name">{notebook.name}</span><span className="notes-notebook-row__count">{count} {count === 1 ? 'note' : 'notes'}</span><ArrowRight size={31} aria-hidden="true" />
+                  </button>
+                  <div className="notes-item-menu">
+                    <button type="button" className="notes-item-menu__trigger" onClick={() => setItemMenuId(itemMenuId === notebook.id ? null : notebook.id)} aria-label={`Options for notebook ${notebook.name}`} aria-expanded={itemMenuId === notebook.id}><MoreVertical size={21} /></button>
+                    {itemMenuId === notebook.id && <div className="notes-item-menu__dropdown" role="menu">
+                      <button type="button" onClick={() => startRename(notebook)}><FileText size={15} /> Rename</button>
+                      <button type="button" onClick={() => { setItemMenuId(null); handleDelete(notebook) }}><Trash2 size={15} /> Delete</button>
+                    </div>}
+                  </div>
+                </>}
+              </div>
+            })}
+            {visibleNotebooks.length === 0 && <div className="notes-overview__empty"><BookOpen size={36} aria-hidden="true" /><p>{query ? 'No notebooks or notes match that search.' : 'No notebooks here yet.'}</p></div>}
+          </div>
+        </section>
+        {confirmDelete && <ConfirmModal
+          title={confirmDelete.title}
+          message={confirmDelete.message}
+          onConfirm={confirmDelete.onConfirm}
+          onCancel={() => setConfirmDelete(null)}
+        />}
+      </div>
     </main>
   )
 }

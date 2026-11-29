@@ -6,7 +6,7 @@ import SubjectsManager from '../../app/components/SubjectsManager'
 import LoadingMochi from '../../shared/components/LoadingMochi'
 import { summarizeStudySets } from './reviewSummary'
 import { MasteryBar } from './components/StudyBits'
-import { primaryButton, ghostButton } from './components/styles'
+import PageHeader from '../../shared/components/PageHeader'
 
 export default function ReviewHome() {
   const { studySets, flashcards, attempts, courses, loadReviewData } = useStore()
@@ -31,18 +31,22 @@ export default function ReviewHome() {
   if (!loaded) return <LoadingMochi />
 
   return (
-    <main className="h-full overflow-y-auto px-5 py-6 sm:px-8 sm:py-8" style={{ background: 'var(--mochi-cream)' }}>
-      <div className="mx-auto flex max-w-5xl flex-col gap-6">
-        <header className="flex flex-wrap items-center gap-3">
-          <BookOpenCheck size={34} style={{ color: 'var(--mochi-pink-dark)' }} />
-          <h1 className="mochi-page-title m-0 flex-1 text-3xl sm:text-4xl">Review</h1>
-          <button type="button" onClick={() => setManaging(true)} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold" style={ghostButton}>
-            <Settings2 size={16} /> Subjects
-          </button>
-          <Link to="/review/new" className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold" style={{ ...primaryButton, textDecoration: 'none' }}>
-            <Plus size={16} /> New study set
-          </Link>
-        </header>
+    <main className="mochi-page">
+      <div className="mochi-page__inner">
+        <PageHeader
+          title="Review"
+          icon={BookOpenCheck}
+          actions={(
+            <>
+              <button type="button" onClick={() => setManaging(true)} className="mochi-btn mochi-btn--secondary">
+                <Settings2 size={16} aria-hidden="true" /> Subjects
+              </button>
+              <Link to="/review/new" className="mochi-btn mochi-btn--primary">
+                <Plus size={16} aria-hidden="true" /> New study set
+              </Link>
+            </>
+          )}
+        />
 
         {rows.length > 0 && (
           <section className="grid gap-3 sm:grid-cols-2" aria-label="Today">
@@ -59,7 +63,7 @@ export default function ReviewHome() {
                 <p className="m-0 truncate text-base font-bold">{weakest ? `Weak spots in ${weakest.studySet.title}` : 'No weak spots found yet'}</p>
                 <p className="m-0 truncate text-xs" style={{ color: 'var(--mochi-text-soft)' }}>{weakest ? weakest.weak.slice(0, 3).join(' · ') : 'Take a quiz and Mochi will spot what needs work.'}</p>
               </div>
-              {weakest && <Link to={`/review/${weakest.studySet.id}/quiz?focus=weak`} className="whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold" style={{ ...primaryButton, textDecoration: 'none' }}>Practice</Link>}
+              {weakest && <Link to={`/review/${weakest.studySet.id}/quiz?focus=weak`} className="mochi-btn mochi-btn--primary mochi-btn--sm">Practice</Link>}
             </div>
           </section>
         )}
@@ -67,10 +71,8 @@ export default function ReviewHome() {
         {usedCourses.length > 0 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by subject">
             {[{ id: 'all', name: 'All' }, ...usedCourses, ...(rows.some((r) => r.studySet.courseId == null) ? [{ id: 'none', name: 'No subject' }] : [])].map((c) => (
-              <button key={c.id} type="button" onClick={() => setSubjectFilter(c.id)} aria-pressed={subjectFilter === c.id}
-                className="flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold"
-                style={subjectFilter === c.id ? { background: 'var(--mochi-pink-dark)', color: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-pink-dark)' } : { background: 'var(--mochi-surface)', color: 'var(--mochi-text-soft)', border: '1.5px solid var(--mochi-border)' }}>
-                {c.color && <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />}{c.name}
+              <button key={c.id} type="button" onClick={() => setSubjectFilter(c.id)} aria-pressed={subjectFilter === c.id} className="mochi-chip">
+                {c.color && <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />}{c.name}
               </button>
             ))}
           </div>
@@ -83,7 +85,7 @@ export default function ReviewHome() {
             <p className="m-0 max-w-md text-sm" style={{ color: 'var(--mochi-text-soft)' }}>
               Pick a notebook or upload a PDF. Mochi makes flashcards, a quiz and a mind map from it, then tracks which topics you need to work on.
             </p>
-            <Link to="/review/new" className="mt-2 flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-sm font-bold" style={{ ...primaryButton, textDecoration: 'none' }}><Plus size={16} /> Create your first study set</Link>
+            <Link to="/review/new" className="mochi-btn mochi-btn--primary mt-2"><Plus size={16} /> Create your first study set</Link>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2">

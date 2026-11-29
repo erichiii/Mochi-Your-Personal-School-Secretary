@@ -158,11 +158,9 @@ export default function ResourcesPanel({ noteId, resources = [], forceOpen = fal
               {resources.map((r) => (
                 <div
                   key={r.id}
-                  className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors"
+                  className="group flex items-center gap-2 px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors mochi-hover-fill"
                   style={{ background: 'var(--mochi-cream)' }}
                   onClick={() => openResource(r)}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--mochi-border)')}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = 'var(--mochi-cream)')}
                 >
                   <ResourceIcon r={r} />
                   <span className="flex-1 text-xs font-semibold truncate" style={{ color: 'var(--mochi-text)' }}>
@@ -170,10 +168,8 @@ export default function ResourcesPanel({ noteId, resources = [], forceOpen = fal
                   </span>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleDelete(r.id) }}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
+                    className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mochi-hover-danger"
                     style={{ color: 'var(--mochi-text-muted)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-danger)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}
                   >
                     <X size={11} />
                   </button>
@@ -186,7 +182,7 @@ export default function ResourcesPanel({ noteId, resources = [], forceOpen = fal
           <div className="p-2">
             {/* Type tabs */}
             <div className="flex items-center gap-1 mb-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider mr-1" style={{ color: 'var(--mochi-text-muted)' }}>Add:</span>
+              <span className="mochi-label mr-1">Add:</span>
               <AddTab active={tab === 'url'} onClick={() => setTab(tab === 'url' ? null : 'url')}>
                 <Link2 size={10} /> Link
               </AddTab>
@@ -250,10 +246,8 @@ export default function ResourcesPanel({ noteId, resources = [], forceOpen = fal
                           key={n.id}
                           onClick={() => handleAddNote(n)}
                           disabled={already}
-                          className="text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold truncate transition-colors"
+                          className="text-left px-2.5 py-1.5 rounded-xl text-xs font-semibold truncate transition-colors mochi-hover-fill"
                           style={{ color: already ? 'var(--mochi-text-muted)' : 'var(--mochi-text)', opacity: already ? 0.5 : 1 }}
-                          onMouseEnter={(e) => { if (!already) e.currentTarget.style.background = 'var(--mochi-cream)' }}
-                          onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                         >
                           {n.title || 'Untitled'}
                         </button>

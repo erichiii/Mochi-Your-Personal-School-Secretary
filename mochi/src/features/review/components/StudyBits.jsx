@@ -34,12 +34,12 @@ export function FlipCard({ card, flipped, onFlip, topic }) {
       style={{ width: '100%', maxWidth: '640px', height: '280px', perspective: '1000px', cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0 }}>
       <div style={{ position: 'relative', width: '100%', height: '100%', transformStyle: 'preserve-3d', transition: 'transform 0.45s ease', transform: flipped ? 'rotateY(180deg)' : 'none' }}>
         <div style={{ ...face, background: 'var(--mochi-surface)' }} aria-hidden={flipped}>
-          {topic && <p className="mb-3 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-text-muted)' }}>{topic}</p>}
+          {topic && <p className="mb-3 mochi-label">{topic}</p>}
           <p style={{ color: 'var(--mochi-text)', fontSize: '19px', fontWeight: 600, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{card.front}</p>
           <p className="mt-5 text-[10px]" style={{ color: 'var(--mochi-text-muted)' }}>Click or press Space to flip</p>
         </div>
         <div style={{ ...face, background: 'var(--mochi-lavender)', transform: 'rotateY(180deg)' }} aria-hidden={!flipped}>
-          <p className="mb-3 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--mochi-lavender-dark)', opacity: 0.7 }}>Answer</p>
+          <p className="mb-3 mochi-label" style={{ color: 'var(--mochi-lavender-dark)', opacity: 0.7 }}>Answer</p>
           <p style={{ color: 'var(--mochi-lavender-dark)', fontSize: '17px', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{card.back}</p>
         </div>
       </div>

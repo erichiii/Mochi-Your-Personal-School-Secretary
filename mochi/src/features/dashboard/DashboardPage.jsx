@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import useStore from '../../app/store/useStore'
 import { findNotebookId, notesPath } from '../notes/notesPaths'
 import { summarizeStudySets } from '../review/reviewSummary'
-import { fieldStyle, ghostButton, primaryButton } from '../review/components/styles'
 import mochiDashboard from '../../assets/mascots/mochi-dashboard.png'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -78,11 +77,10 @@ function Greeting({ greeting }) {
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Your name…"
             maxLength={40}
-            className="min-w-0 flex-1 basis-32"
-            style={fieldStyle}
+            className="mochi-field min-w-0 flex-1 basis-32"
           />
-          <button type="submit" disabled={!draft.trim()} className="rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-50" style={primaryButton}>Save name</button>
-          {userName && <button type="button" onClick={() => { setDraft(userName); setEditing(false) }} className="rounded-xl px-3 py-2 text-sm font-semibold" style={ghostButton}>Cancel</button>}
+          <button type="submit" disabled={!draft.trim()} className="mochi-btn mochi-btn--primary">Save name</button>
+          {userName && <button type="button" onClick={() => { setDraft(userName); setEditing(false) }} className="mochi-btn mochi-btn--secondary">Cancel</button>}
         </form>
       </>
     )
@@ -126,22 +124,22 @@ function StudyToday({ summary }) {
       </div>
       <div className="flex flex-wrap gap-2">
         {!rows.length && (
-          <Link to="/review/new" className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold" style={{ ...primaryButton, textDecoration: 'none' }}>
+          <Link to="/review/new" className="mochi-btn mochi-btn--primary">
             <Plus size={16} aria-hidden="true" /> Make a study set
           </Link>
         )}
         {weakest && (
-          <Link to={`/review/${weakest.studySet.id}/quiz?focus=weak`} className="rounded-xl px-4 py-2 text-sm font-semibold" style={{ ...ghostButton, textDecoration: 'none' }}>
+          <Link to={`/review/${weakest.studySet.id}/quiz?focus=weak`} className="mochi-btn mochi-btn--secondary">
             Practice weak spots
           </Link>
         )}
         {mostDue && (
-          <Link to={`/review/${mostDue.studySet.id}/cards`} className="rounded-xl px-4 py-2 text-sm font-bold" style={{ ...primaryButton, textDecoration: 'none' }}>
+          <Link to={`/review/${mostDue.studySet.id}/cards`} className="mochi-btn mochi-btn--primary">
             Study cards
           </Link>
         )}
         {rows.length > 0 && !mostDue && !weakest && (
-          <Link to="/review" className="rounded-xl px-4 py-2 text-sm font-semibold" style={{ ...ghostButton, textDecoration: 'none' }}>
+          <Link to="/review" className="mochi-btn mochi-btn--secondary">
             Open Review
           </Link>
         )}
@@ -237,8 +235,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="h-full overflow-y-auto px-5 py-6 sm:px-8 sm:py-8" style={{ background: 'var(--mochi-cream)' }}>
-      <div className="mx-auto flex max-w-6xl flex-col gap-7">
+    <main className="mochi-page">
+      <div className="mochi-page__inner">
         <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.85fr)]">
           <div className="mochi-panel relative overflow-hidden p-6 sm:p-8" style={{ minHeight: '302px' }}>
             <div className="flex items-start gap-4">

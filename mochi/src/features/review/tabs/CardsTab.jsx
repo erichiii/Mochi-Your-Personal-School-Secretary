@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Check, Loader2, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
 import useStore from '../../../app/store/useStore'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
 import { generateTopicCards } from '../../../shared/lib/gemini'
 import { isDue } from '../../../shared/lib/srs'
 import { FlipCard, LevelBadge } from '../components/StudyBits'
-import { fieldStyle, ghostButton, primaryButton } from '../components/styles'
 
 export default function CardsTab({ setId, data }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -19,15 +19,14 @@ export default function CardsTab({ setId, data }) {
     <div className="h-full overflow-y-auto px-5 py-5 sm:px-8">
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1 rounded-xl p-1" style={{ background: 'var(--mochi-hover)' }} role="tablist">
+          <div className="mochi-segmented" role="tablist">
             {[['study', 'Study'], ['manage', `All cards (${data.cards.length})`]].map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)} className="rounded-lg px-3 py-1.5 text-sm font-bold"
-                style={view === key ? primaryButton : { color: 'var(--mochi-text-soft)' }}>{label}</button>
+              <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}>{label}</button>
             ))}
           </div>
           <span className="flex-1" />
           <label className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Topic
-            <select value={topicFilter} onChange={(e) => setTopic(e.target.value)} style={{ ...fieldStyle, padding: '4px 8px', fontSize: '13px' }}>
+            <select className="mochi-field" value={topicFilter} onChange={(e) => setTopic(e.target.value)} style={{ padding: '4px 8px', fontSize: '13px' }}>
               <option value="">All topics</option>
               {data.topicNames.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
@@ -97,7 +96,7 @@ function StudySession({ data, topic, onManage }) {
     return (
       <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
         <p className="m-0 text-lg font-bold">No flashcards{topic ? ` for ${topic}` : ''} yet</p>
-        <button type="button" onClick={onManage} className="rounded-xl px-4 py-2 text-sm font-bold" style={primaryButton}>Add or generate cards</button>
+        <button type="button" onClick={onManage} className="mochi-btn mochi-btn--primary">Add or generate cards</button>
       </div>
     )
   }
@@ -108,7 +107,7 @@ function StudySession({ data, topic, onManage }) {
         <Check size={36} style={{ color: 'var(--mochi-success)' }} />
         <p className="m-0 text-lg font-bold">Nothing due{topic ? ` in ${topic}` : ''}</p>
         <p className="m-0 max-w-sm text-sm" style={{ color: 'var(--mochi-text-soft)' }}>These cards come back when it's time to review them. You can still practise now. It counts toward your weak spots but won't change when cards are due.</p>
-        <button type="button" onClick={startPractice} className="rounded-xl px-4 py-2 text-sm font-bold" style={primaryButton}>Practise {pool.length} card{pool.length === 1 ? '' : 's'} anyway</button>
+        <button type="button" onClick={startPractice} className="mochi-btn mochi-btn--primary">Practise {pool.length} card{pool.length === 1 ? '' : 's'} anyway</button>
       </div>
     )
   }
@@ -131,7 +130,7 @@ function StudySession({ data, topic, onManage }) {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={startPractice} className="mt-2 flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold" style={ghostButton}><RotateCcw size={14} /> Practise again</button>
+        <button type="button" onClick={startPractice} className="mochi-btn mochi-btn--secondary mt-2"><RotateCcw size={14} /> Practise again</button>
       </div>
     )
   }
@@ -145,14 +144,26 @@ function StudySession({ data, topic, onManage }) {
         </div>
         <span className="text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>{queue.length - position} left{practice ? ' · practice' : ''}</span>
       </div>
-      <FlipCard card={card} flipped={flipped} onFlip={() => setFlipped((v) => !v)} topic={card.topic} />
+      {/* The next card slides in, so rating a card visibly moves you along the deck. */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={`${card.id}-${position}`}
+          className="flex w-full justify-center"
+          initial={{ opacity: 0, x: 28 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -28 }}
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <FlipCard card={card} flipped={flipped} onFlip={() => setFlipped((v) => !v)} topic={card.topic} />
+        </motion.div>
+      </AnimatePresence>
       {flipped ? (
         <div className="grid w-full max-w-md grid-cols-2 gap-3">
           <button type="button" disabled={busy} onClick={() => rate(false)} className="rounded-xl px-4 py-3 text-sm font-bold" style={{ background: 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)', color: 'var(--mochi-danger)', border: '1.5px solid color-mix(in srgb, var(--mochi-danger) 27%, transparent)' }}>Still learning <span className="text-[10px] opacity-70">· 1</span></button>
           <button type="button" disabled={busy} onClick={() => rate(true)} className="rounded-xl px-4 py-3 text-sm font-bold" style={{ background: 'color-mix(in srgb, var(--mochi-success) 13%, transparent)', color: 'var(--mochi-success)', border: '1.5px solid color-mix(in srgb, var(--mochi-success) 33%, transparent)' }}>Got it <span className="text-[10px] opacity-70">· 2</span></button>
         </div>
       ) : (
-        <button type="button" onClick={() => setFlipped(true)} className="rounded-xl px-6 py-2.5 text-sm font-bold" style={primaryButton}>Show answer <span className="text-[10px] opacity-75">· Space</span></button>
+        <button type="button" onClick={() => setFlipped(true)} className="mochi-btn mochi-btn--primary">Show answer <span className="text-[10px] opacity-75">· Space</span></button>
       )}
     </div>
   )
@@ -192,30 +203,30 @@ function ManageCards({ setId, data, topic }) {
     <div className="flex flex-col gap-4">
       {draft ? (
         <form onSubmit={save} className="mochi-panel flex flex-col gap-2 p-4">
-          <textarea autoFocus value={draft.front} onChange={(e) => setDraft({ ...draft, front: e.target.value })} placeholder="Question or term" rows={2} style={fieldStyle} aria-label="Front" />
-          <textarea value={draft.back} onChange={(e) => setDraft({ ...draft, back: e.target.value })} placeholder="Answer" rows={2} style={fieldStyle} aria-label="Back" />
+          <textarea className="mochi-field" autoFocus value={draft.front} onChange={(e) => setDraft({ ...draft, front: e.target.value })} placeholder="Question or term" rows={2} aria-label="Front" />
+          <textarea className="mochi-field" value={draft.back} onChange={(e) => setDraft({ ...draft, back: e.target.value })} placeholder="Answer" rows={2} aria-label="Back" />
           <div className="flex flex-wrap items-center gap-2">
-            <select value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })} aria-label="Topic" style={{ ...fieldStyle, padding: '6px 8px' }}>
+            <select className="mochi-field" value={draft.topic} onChange={(e) => setDraft({ ...draft, topic: e.target.value })} aria-label="Topic" style={{ padding: '6px 8px' }}>
               {data.topicNames.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
             <span className="flex-1" />
-            <button type="button" onClick={() => setDraft(null)} className="rounded-xl px-3 py-1.5 text-sm font-semibold" style={ghostButton}>Cancel</button>
-            <button type="submit" disabled={!draft.front.trim() || !draft.back.trim()} className="rounded-xl px-4 py-1.5 text-sm font-bold" style={primaryButton}>{draft.id ? 'Save' : 'Add card'}</button>
+            <button type="button" onClick={() => setDraft(null)} className="mochi-btn mochi-btn--secondary mochi-btn--sm">Cancel</button>
+            <button type="submit" disabled={!draft.front.trim() || !draft.back.trim()} className="mochi-btn mochi-btn--primary mochi-btn--sm">{draft.id ? 'Save' : 'Add card'}</button>
           </div>
         </form>
       ) : (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => setDraft({ front: '', back: '', topic: topic || data.topicNames[0] })} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold" style={primaryButton}><Plus size={15} /> Add card</button>
+          <button type="button" onClick={() => setDraft({ front: '', back: '', topic: topic || data.topicNames[0] })} className="mochi-btn mochi-btn--primary"><Plus size={15} /> Add card</button>
           {data.studySet.sourceText ? (
             <div className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1" style={{ background: 'var(--mochi-hover)' }}>
               <Sparkles size={15} style={{ color: 'var(--mochi-pink-dark)' }} />
-              <input type="number" min="1" max="30" value={genCount} onChange={(e) => setGenCount(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} aria-label="How many cards" style={{ ...fieldStyle, width: 60, padding: '4px 6px' }} />
-              <select value={genFocus} onChange={(e) => setGenFocus(e.target.value)} aria-label="Focus" style={{ ...fieldStyle, padding: '4px 6px', fontSize: '13px' }}>
+              <input className="mochi-field" type="number" min="1" max="30" value={genCount} onChange={(e) => setGenCount(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} aria-label="How many cards" style={{ width: 60, padding: '4px 6px' }} />
+              <select className="mochi-field" value={genFocus} onChange={(e) => setGenFocus(e.target.value)} aria-label="Focus" style={{ padding: '4px 6px', fontSize: '13px' }}>
                 <option value="all">across all topics</option>
                 {data.weak.length > 0 && <option value="weak">on my weak spots</option>}
                 {data.topicNames.map((t) => <option key={t} value={t}>on {t}</option>)}
               </select>
-              <button type="button" onClick={generate} disabled={genState.loading} className="flex items-center gap-1 rounded-lg px-3 py-1 text-sm font-bold" style={primaryButton}>
+              <button type="button" onClick={generate} disabled={genState.loading} className="mochi-btn mochi-btn--primary mochi-btn--sm">
                 {genState.loading ? <><Loader2 size={14} className="animate-spin" /> Making…</> : 'Generate'}
               </button>
             </div>
