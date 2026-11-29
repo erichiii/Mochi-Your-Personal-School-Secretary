@@ -1,176 +1,250 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Check, Loader2, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, Loader2, Pencil, Plus, RotateCcw, Shuffle, Sparkles, Trash2, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import useStore from '../../../app/store/useStore'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
 import { aiAvailable, generateTopicCards } from '../../../shared/lib/gemini'
 import { isDue } from '../../../shared/lib/srs'
-import { FlipCard, LevelBadge } from '../components/StudyBits'
+import { FlipCard } from '../components/StudyBits'
 import CardTransfer from '../components/CardTransfer'
+
+const shuffle = (list) => {
+  const out = [...list]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
 
 export default function CardsTab({ setId, data }) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const topicFilter = searchParams.get('topic') || ''
-  const [view, setView] = useState(data.cards.length ? 'study' : 'manage')
+  const topic = searchParams.get('topic') || ''
+  const [editing, setEditing] = useState(false)
+  const pool = useMemo(() => data.cards.filter((c) => !topic || c.topic === topic), [data.cards, topic])
+  const due = pool.filter((c) => isDue(c))
+  // Due cards use spaced repetition; "All" is free practice that doesn't move due dates.
+  const [mode, setMode] = useState(() => (due.length ? 'due' : 'all'))
+  const [shuffled, setShuffled] = useState(false)
+  const [round, setRound] = useState(0) // bump to restart the session
 
-  const setTopic = (topic) => setSearchParams(topic ? { topic } : {}, { replace: true })
+  const setTopic = (value) => setSearchParams(value ? { topic: value } : {}, { replace: true })
 
+  if (editing || !data.cards.length) {
+    return (
+      <div className="h-full overflow-y-auto px-5 py-5 sm:px-8">
+        <div className="mx-auto flex max-w-3xl flex-col gap-4">
+          {data.cards.length || editing
+            ? <ManageCards setId={setId} data={data} topic={topic} onDone={data.cards.length ? () => setEditing(false) : null} />
+            : <MakeCards setId={setId} data={data} onWrite={() => setEditing(true)} />}
+        </div>
+      </div>
+    )
+  }
+
+  const deck = mode === 'due' ? due : pool
   return (
     <div className="h-full overflow-y-auto px-5 py-5 sm:px-8">
       <div className="mx-auto flex max-w-3xl flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="mochi-segmented" role="tablist">
-            {[['study', 'Study'], ['manage', `All cards (${data.cards.length})`]].map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={view === key} onClick={() => setView(key)}>{label}</button>
-            ))}
+          <div className="mochi-segmented" role="tablist" aria-label="Which cards">
+            <button type="button" role="tab" aria-selected={mode === 'due'} onClick={() => setMode('due')}>Due {due.length}</button>
+            <button type="button" role="tab" aria-selected={mode === 'all'} onClick={() => setMode('all')}>All {pool.length}</button>
           </div>
           <span className="flex-1" />
-          <label className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Topic
-            <select className="mochi-field" value={topicFilter} onChange={(e) => setTopic(e.target.value)} style={{ padding: '4px 8px', fontSize: '13px' }}>
-              <option value="">All topics</option>
-              {data.topicNames.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </label>
+          <select className="mochi-field" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Topic" style={{ padding: '6px 10px' }}>
+            <option value="">All topics</option>
+            {data.topicNames.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <button type="button" onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className="quiz-icon-btn" data-on={shuffled || undefined} aria-label="Shuffle cards" title={shuffled ? 'Shuffle is on' : 'Shuffle'}><Shuffle size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={() => setEditing(true)} className="quiz-icon-btn" aria-label="Edit cards" title="Edit cards"><Pencil size={17} aria-hidden="true" /></button>
         </div>
 
-        {view === 'study'
-          ? <StudySession key={topicFilter} setId={setId} data={data} topic={topicFilter} onManage={() => setView('manage')} />
-          : <ManageCards setId={setId} data={data} topic={topicFilter} />}
+        <FlashcardSession
+          // The deck is fixed when a session starts, so finishing the due cards keeps the summary on screen.
+          key={`${mode}|${topic}|${shuffled}|${round}`}
+          deck={shuffled ? shuffle(deck) : deck}
+          spaced={mode === 'due'}
+          onRestart={() => setRound((r) => r + 1)}
+          empty={(
+            <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
+              <Check size={36} aria-hidden="true" style={{ color: 'var(--mochi-success)' }} />
+              <p className="m-0 text-lg font-bold">{pool.length ? `Nothing due${topic ? ` in ${topic}` : ''}` : `No cards${topic ? ` in ${topic}` : ''} yet`}</p>
+              {pool.length > 0 && (
+                <>
+                  <p className="m-0 max-w-sm text-sm" style={{ color: 'var(--mochi-text-soft)' }}>These cards come back when it’s time to review them. You can still practise now; it won’t change when they’re due.</p>
+                  <button type="button" onClick={() => setMode('all')} className="mochi-btn mochi-btn--primary">Study all {pool.length} cards</button>
+                </>
+              )}
+            </div>
+          )}
+        />
       </div>
     </div>
   )
 }
 
-function StudySession({ data, topic, onManage }) {
-  const { rateCard, recordAttempt } = useStore()
-  const pool = useMemo(() => data.cards.filter((c) => !topic || c.topic === topic), [data.cards, topic])
-  // The queue is fixed when the session starts; "Still learning" sends a card to the back.
-  const [queue, setQueue] = useState(() => pool.filter((c) => isDue(c)).sort((a, b) => (a.dueAt ?? 0) - (b.dueAt ?? 0)).map((c) => c.id))
-  const [practice, setPractice] = useState(false) // practising cards that aren't due: counts for weak spots, schedule unchanged
-  const [position, setPosition] = useState(0)
+// Shown when a set has no flashcards yet (e.g. it was made as a quiz).
+function MakeCards({ setId, data, onWrite }) {
+  const addCardsToSet = useStore((s) => s.addCardsToSet)
+  const [count, setCount] = useState(12)
+  const [state, setState] = useState({ loading: false, error: '' })
+  const canGenerate = aiAvailable && Boolean(data.studySet.sourceText)
+
+  const generate = async () => {
+    setState({ loading: true, error: '' })
+    try {
+      await addCardsToSet(setId, await generateTopicCards(data.studySet.sourceText, data.topicNames, count))
+    } catch (e) {
+      setState({ loading: false, error: e.message })
+    }
+  }
+
+  return (
+    <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
+      <p className="mochi-page-title m-0 text-2xl">No flashcards for this set yet</p>
+      <p className="m-0 max-w-md text-sm" style={{ color: 'var(--mochi-text-soft)' }}>
+        {canGenerate ? 'Mochi can turn the same material into flashcards, sorted by topic.' : 'Add terms and definitions, or import them from Anki or Quizlet.'}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+        {canGenerate && (
+          <>
+            <select className="mochi-field" value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="How many cards" disabled={state.loading}>
+              {[8, 12, 20, 30].map((n) => <option key={n} value={n}>{n} cards</option>)}
+            </select>
+            <button type="button" onClick={generate} disabled={state.loading} className="mochi-btn mochi-btn--primary">
+              {state.loading ? <><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Making cards…</> : <><Sparkles size={16} aria-hidden="true" /> Make flashcards</>}
+            </button>
+          </>
+        )}
+        <button type="button" onClick={onWrite} disabled={state.loading} className={`mochi-btn ${canGenerate ? 'mochi-btn--ghost' : 'mochi-btn--primary'}`}>
+          <Plus size={16} aria-hidden="true" /> Add cards myself
+        </button>
+      </div>
+      {state.error && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: 'var(--mochi-danger)' }}>{state.error}</p>}
+    </div>
+  )
+}
+
+// Quizlet-style rounds: go through the deck marking each card "Still learning" or "Know",
+// then keep reviewing the ones you're still learning until you know them all.
+function FlashcardSession({ deck, spaced, onRestart, empty }) {
+  const { rateCard, recordAttempt, flashcards } = useStore()
+  const [ids, setIds] = useState(() => deck.map((c) => c.id))
+  const [roundSpaced, setRoundSpaced] = useState(spaced) // only the first pass of due cards reschedules them
+  const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
+  const [results, setResults] = useState({}) // id → knew it
+  const [lastKnew, setLastKnew] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [results, setResults] = useState([]) // { topic, knew }
 
-  const card = position < queue.length ? data.cards.find((c) => c.id === queue[position]) : null
-  const done = queue.length > 0 && position >= queue.length
+  // Cards deleted mid-session drop out of the round.
+  const roundCards = ids.map((id) => flashcards.find((c) => c.id === id)).filter(Boolean)
+  const card = roundCards[index] ?? null
+  const learning = Object.values(results).filter((k) => !k).length
+  const known = Object.values(results).filter(Boolean).length
 
-  const rate = async (knewIt) => {
-    if (!card || !flipped || busy) return
+  const rate = async (knew) => {
+    if (!card || busy) return
     setBusy(true)
     try {
-      if (practice) await recordAttempt({ setId: card.setId, topic: card.topic, itemType: 'card', itemId: card.id, correct: knewIt })
-      else await rateCard(card.id, knewIt)
-      setResults((r) => [...r, { topic: card.topic, knew: knewIt }])
-      if (!knewIt) setQueue((q) => [...q, card.id])
-      setPosition((p) => p + 1)
+      if (roundSpaced) await rateCard(card.id, knew)
+      else await recordAttempt({ setId: card.setId, topic: card.topic, itemType: 'card', itemId: card.id, correct: knew })
+      setLastKnew(knew)
+      setResults((r) => ({ ...r, [card.id]: knew }))
+      setIndex((i) => i + 1)
       setFlipped(false)
     } finally {
       setBusy(false)
     }
   }
 
-  const startPractice = () => {
-    setPractice(true)
-    setQueue([...pool].sort(() => Math.random() - 0.5).map((c) => c.id))
-    setPosition(0); setFlipped(false); setResults([])
+  const keepReviewing = () => {
+    setIds(roundCards.filter((c) => results[c.id] === false).map((c) => c.id))
+    setRoundSpaced(false)
+    setResults({})
+    setIndex(0)
+    setFlipped(false)
   }
 
   const onKey = useEffectEvent((e) => {
     const tag = e.target?.tagName
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !card) return
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setFlipped((v) => !v) }
-    else if (flipped && (e.key === '1' || e.key === 'ArrowLeft')) { e.preventDefault(); rate(false) }
-    else if (flipped && (e.key === '2' || e.key === 'ArrowRight')) { e.preventDefault(); rate(true) }
+    if (!card || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey) return
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); setFlipped((v) => !v) }
+    else if (e.key === 'ArrowLeft' || e.key === '1') { e.preventDefault(); rate(false) }
+    else if (e.key === 'ArrowRight' || e.key === '2') { e.preventDefault(); rate(true) }
   })
   useEffect(() => {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // Skip a card that was deleted mid-session.
-  const [skipped, setSkipped] = useState(-1)
-  if (!done && position < queue.length && !card && skipped !== position) { setSkipped(position); setPosition(position + 1) }
+  if (ids.length === 0) return empty
 
-  if (pool.length === 0) {
+  if (!card) {
+    const total = known + learning
+    const percent = total ? Math.round((known / total) * 100) : 0
     return (
-      <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <p className="m-0 text-lg font-bold">No flashcards{topic ? ` for ${topic}` : ''} yet</p>
-        <button type="button" onClick={onManage} className="mochi-btn mochi-btn--primary">Add or generate cards</button>
-      </div>
-    )
-  }
-
-  if (queue.length === 0) {
-    return (
-      <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
-        <Check size={36} style={{ color: 'var(--mochi-success)' }} />
-        <p className="m-0 text-lg font-bold">Nothing due{topic ? ` in ${topic}` : ''}</p>
-        <p className="m-0 max-w-sm text-sm" style={{ color: 'var(--mochi-text-soft)' }}>These cards come back when it's time to review them. You can still practise now. It counts toward your weak spots but won't change when cards are due.</p>
-        <button type="button" onClick={startPractice} className="mochi-btn mochi-btn--primary">Practise {pool.length} card{pool.length === 1 ? '' : 's'} anyway</button>
-      </div>
-    )
-  }
-
-  if (done) {
-    const knew = results.filter((r) => r.knew).length
-    const byTopic = [...new Set(results.map((r) => r.topic))].map((t) => {
-      const list = results.filter((r) => r.topic === t)
-      return { topic: t, rate: list.filter((r) => r.knew).length / list.length }
-    }).sort((a, b) => a.rate - b.rate)
-    return (
-      <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-10 text-center">
-        <p className="mochi-page-title m-0 text-2xl">Session done!</p>
-        <p className="m-0 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>You knew {knew} of {results.length} answers ({Math.round((knew / results.length) * 100)}%).</p>
-        <ul className="m-0 flex w-full max-w-sm list-none flex-col gap-1.5 p-0 text-left">
-          {byTopic.map((t) => (
-            <li key={t.topic} className="flex items-center gap-2 text-sm">
-              <span className="min-w-0 flex-1 truncate font-semibold">{t.topic}</span>
-              <LevelBadge level={t.rate >= 0.85 ? 'strong' : t.rate >= 0.6 ? 'shaky' : 'weak'} accuracy={t.rate} />
-            </li>
-          ))}
-        </ul>
-        <button type="button" onClick={startPractice} className="mochi-btn mochi-btn--secondary mt-2"><RotateCcw size={14} /> Practise again</button>
-      </div>
-    )
-  }
-
-  if (!card) return null
-  return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="flex w-full max-w-2xl items-center gap-3">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full" style={{ background: 'var(--mochi-border)' }}>
-          <div style={{ height: '100%', width: `${(position / queue.length) * 100}%`, background: 'var(--mochi-pink-dark)', transition: 'width .3s' }} />
+      <div className="quiz-card items-center text-center">
+        <div className="flashcard-ring" style={{ '--percent': `${percent}%` }} role="img" aria-label={`You know ${percent}% of these cards`}>
+          <span>{percent}%</span>
         </div>
-        <span className="text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>{queue.length - position} left{practice ? ' · practice' : ''}</span>
+        <p className="mochi-page-title m-0 text-2xl">{learning ? 'Nice round! Keep going.' : 'Way to go! You know every card.'}</p>
+        <p className="m-0 text-sm font-semibold" style={{ color: 'var(--mochi-text-soft)' }}>
+          Know <strong style={{ color: 'var(--mochi-success)' }}>{known}</strong>, still learning <strong style={{ color: 'var(--mochi-warning)' }}>{learning}</strong>
+        </p>
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          {learning > 0 && <button type="button" onClick={keepReviewing} className="mochi-btn mochi-btn--primary">Keep reviewing {learning} card{learning === 1 ? '' : 's'}</button>}
+          <button type="button" onClick={onRestart} className="mochi-btn mochi-btn--secondary"><RotateCcw size={15} aria-hidden="true" /> Restart</button>
+        </div>
       </div>
-      {/* The next card slides in, so rating a card visibly moves you along the deck. */}
-      <AnimatePresence mode="wait" initial={false}>
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flashcard-count flashcard-count--learning"><span>{learning}</span> Still learning</span>
+        <span className="flashcard-count flashcard-count--know">Know <span>{known}</span></span>
+      </div>
+
+      <AnimatePresence mode="wait" initial={false} custom={lastKnew}>
         <motion.div
-          key={`${card.id}-${position}`}
-          className="flex w-full justify-center"
-          initial={{ opacity: 0, x: 28 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -28 }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          key={`${card.id}-${index}`}
+          custom={lastKnew}
+          variants={{
+            enter: { opacity: 0, y: 12 },
+            center: { opacity: 1, x: 0, y: 0, rotate: 0 },
+            // A known card flies right, a card you're still learning flies left.
+            exit: (knew) => ({ opacity: 0, x: knew ? 80 : -80, rotate: knew ? 4 : -4 }),
+          }}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         >
           <FlipCard card={card} flipped={flipped} onFlip={() => setFlipped((v) => !v)} topic={card.topic} />
         </motion.div>
       </AnimatePresence>
-      {flipped ? (
-        <div className="grid w-full max-w-md grid-cols-2 gap-3">
-          <button type="button" disabled={busy} onClick={() => rate(false)} className="rounded-xl px-4 py-3 text-sm font-bold" style={{ background: 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)', color: 'var(--mochi-danger)', border: '1.5px solid color-mix(in srgb, var(--mochi-danger) 27%, transparent)' }}>Still learning <span className="text-[10px] opacity-70">· 1</span></button>
-          <button type="button" disabled={busy} onClick={() => rate(true)} className="rounded-xl px-4 py-3 text-sm font-bold" style={{ background: 'color-mix(in srgb, var(--mochi-success) 13%, transparent)', color: 'var(--mochi-success)', border: '1.5px solid color-mix(in srgb, var(--mochi-success) 33%, transparent)' }}>Got it <span className="text-[10px] opacity-70">· 2</span></button>
-        </div>
-      ) : (
-        <button type="button" onClick={() => setFlipped(true)} className="mochi-btn mochi-btn--primary">Show answer <span className="text-[10px] opacity-75">· Space</span></button>
-      )}
+
+      <div className="flex items-center justify-center gap-6">
+        <button type="button" onClick={() => rate(false)} disabled={busy} className="flashcard-rate flashcard-rate--learning" aria-label="Still learning (left arrow)" title="Still learning (←)">
+          <X size={24} aria-hidden="true" />
+        </button>
+        <span className="min-w-[4.5rem] text-center text-base font-bold" style={{ fontVariantNumeric: 'tabular-nums' }}>{index + 1} / {roundCards.length}</span>
+        <button type="button" onClick={() => rate(true)} disabled={busy} className="flashcard-rate flashcard-rate--know" aria-label="Know (right arrow)" title="Know (→)">
+          <Check size={24} aria-hidden="true" />
+        </button>
+      </div>
+      <p className="m-0 text-center text-xs" style={{ color: 'var(--mochi-text-soft)' }}>
+        Space to flip, ← still learning, → know{roundSpaced ? '' : '. Practice round: due dates don’t change.'}
+      </p>
     </div>
   )
 }
 
-function ManageCards({ setId, data, topic }) {
+function ManageCards({ setId, data, topic, onDone }) {
   const { addCardsToSet, updateFlashcard, deleteFlashcard } = useStore()
   const [draft, setDraft] = useState(null) // { id?, front, back, topic }
   const [confirm, setConfirm] = useState(null)
@@ -202,6 +276,10 @@ function ManageCards({ setId, data, topic }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="m-0 text-base font-bold">Edit cards ({cards.length}{topic ? ` in ${topic}` : ''})</p>
+        {onDone && <button type="button" onClick={onDone} className="mochi-btn mochi-btn--secondary mochi-btn--sm"><ArrowLeft size={15} aria-hidden="true" /> Back to studying</button>}
+      </div>
       {draft ? (
         <form onSubmit={save} className="mochi-panel flex flex-col gap-2 p-4">
           <textarea className="mochi-field" autoFocus value={draft.front} onChange={(e) => setDraft({ ...draft, front: e.target.value })} placeholder="Question or term" rows={2} aria-label="Front" />

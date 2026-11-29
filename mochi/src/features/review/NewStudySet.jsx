@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, FileUp, Loader2, NotebookText, Sparkles, Upload, X } from 'lucide-react'
+import { ArrowLeft, FileUp, Layers, ListChecks, Loader2, NotebookText, Sparkles, Upload, X } from 'lucide-react'
 import useStore from '../../app/store/useStore'
 import { extractHtmlText, extractPdfText, readTextFile } from '../../shared/lib/files'
 import { aiAvailable, generateStudyOutline, generateTopicCards, generateTopicQuiz } from '../../shared/lib/gemini'
 import { emptyTopics } from '../../shared/lib/studySets'
 
-const STEPS = ['Reading your material', 'Finding the main topics', 'Writing flashcards and quiz questions', 'Saving']
+// What the student wants to make. The other kind can be added to the set later.
+const KINDS = {
+  cards: { tab: 'cards', Icon: Layers, title: 'Flashcards', text: 'Flip through terms and answers. Mochi brings back the ones you’re still learning.', unit: 'cards', writing: 'Writing flashcards', manual: 'Add cards myself', max: 40 },
+  quiz: { tab: 'quiz', Icon: ListChecks, title: 'Practice quiz', text: 'Multiple-choice questions with instant feedback and a score at the end.', unit: 'questions', writing: 'Writing quiz questions', manual: 'Write questions myself', max: 30 },
+}
 
 export default function NewStudySet() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { subjects, notes, courses, loadSubjects, loadNotes, loadCourses, createStudySet } = useStore()
+  const [kind, setKind] = useState(() => (searchParams.get('kind') === 'quiz' ? 'quiz' : 'cards'))
   const [source, setSource] = useState('notes') // 'notes' | 'files'
   // Opened from a note ("Make a study set"): that notebook, with only that note ticked.
   const [notebookId, setNotebookId] = useState(() => searchParams.get('notebook') ?? '')
@@ -21,8 +26,7 @@ export default function NewStudySet() {
   const [readingFiles, setReadingFiles] = useState(false)
   const [title, setTitle] = useState('')
   const [courseChoice, setCourseChoice] = useState(null) // null = follow the notebook's subject
-  const [cardCount, setCardCount] = useState(12)
-  const [quizCount, setQuizCount] = useState(8)
+  const [counts, setCounts] = useState({ cards: 12, quiz: 10 })
   const [step, setStep] = useState(-1)
   const [error, setError] = useState('')
   const fileRef = useRef(null)
@@ -93,7 +97,10 @@ export default function NewStudySet() {
 
   const ready = source === 'notes' ? chosenNotes.length > 0 : files.length > 0
   const busy = step >= 0
+  const chosen = KINDS[kind]
+  const steps = ['Reading your material', 'Finding the main topics', chosen.writing, 'Saving']
 
+  // Topics are always found (they power the mind map and weak spots); only the chosen kind is written.
   const generate = async () => {
     setError('')
     try {
@@ -104,13 +111,12 @@ export default function NewStudySet() {
       const outline = await generateStudyOutline(text)
       const topicNames = outline.topics.map((t) => t.name)
       setStep(2)
-      const [cards, questions] = await Promise.all([
-        cardCount > 0 ? generateTopicCards(text, topicNames, cardCount) : [],
-        quizCount > 0 ? generateTopicQuiz(text, topicNames, quizCount) : [],
-      ])
+      const made = kind === 'quiz'
+        ? { questions: await generateTopicQuiz(text, topicNames, counts.quiz) }
+        : { cards: await generateTopicCards(text, topicNames, counts.cards) }
       setStep(3)
-      const id = await createStudySet({ title: title.trim() || outline.title, courseId: courseId ? Number(courseId) : null, sources: sources(), sourceText: text, topics: outline.topics, cards, questions })
-      navigate(`/review/${id}`, { replace: true })
+      const id = await createStudySet({ title: title.trim() || outline.title, courseId: courseId ? Number(courseId) : null, sources: sources(), sourceText: text, topics: outline.topics, ...made })
+      navigate(`/review/${id}/${chosen.tab}`, { replace: true })
     } catch (e) {
       setError(e.message)
       setStep(-1)
@@ -119,7 +125,7 @@ export default function NewStudySet() {
 
   const createEmpty = async () => {
     const id = await createStudySet({ title: title.trim() || 'Untitled set', courseId: courseId ? Number(courseId) : null, sources: ready ? sources() : [], sourceText: ready ? material() : '', topics: emptyTopics() })
-    navigate(`/review/${id}/cards`, { replace: true })
+    navigate(`/review/${id}/${chosen.tab}`, { replace: true })
   }
 
   const tab = (key, label, Icon) => (
@@ -136,11 +142,24 @@ export default function NewStudySet() {
         <Link to="/review" className="flex items-center gap-1.5 text-sm font-bold" style={{ color: 'var(--mochi-pink-dark)', textDecoration: 'none' }}><ArrowLeft size={16} /> Review</Link>
         <div>
           <h1 className="mochi-page-title m-0 text-3xl">New study set</h1>
-          <p className="m-0 mt-1 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>{aiAvailable ? 'Mochi reads your material and makes a mind map, flashcards and a quiz, all sorted by topic.' : 'Pick your material, then add flashcards and quiz questions by topic.'}</p>
+          <p className="m-0 mt-1 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>{aiAvailable ? 'Mochi reads your material, finds the main topics, and makes it for you.' : 'Pick your material, then add your own cards or questions by topic.'}</p>
         </div>
 
+        <section className="mochi-panel flex flex-col gap-4 p-5" aria-labelledby="kind-title">
+          <p id="kind-title" className="m-0 mochi-label">1 · What do you want to make?</p>
+          <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="kind-title">
+            {Object.entries(KINDS).map(([key, k]) => (
+              <button key={key} type="button" role="radio" aria-checked={kind === key} onClick={() => setKind(key)} disabled={busy} className="kind-option">
+                <k.Icon size={26} aria-hidden="true" />
+                <span className="text-lg font-bold">{k.title}</span>
+                <span className="text-sm" style={{ color: 'var(--mochi-text-soft)' }}>{k.text}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
         <section className="mochi-panel flex flex-col gap-4 p-5">
-          <p className="m-0 mochi-label">1 · What do you want to study?</p>
+          <p className="m-0 mochi-label">2 · What’s it from?</p>
           <div className="flex gap-1 rounded-2xl p-1" role="tablist" style={{ background: 'var(--mochi-hover)' }}>
             {tab('notes', 'From my notes', NotebookText)}
             {tab('files', 'Upload PDF', Upload)}
@@ -189,7 +208,7 @@ export default function NewStudySet() {
         </section>
 
         <section className="mochi-panel flex flex-col gap-3 p-5">
-          <p className="m-0 mochi-label">2 · Details</p>
+          <p className="m-0 mochi-label">3 · Details</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Name (optional)
               <input className="mochi-field" value={title} onChange={(e) => setTitle(e.target.value)} disabled={busy} placeholder="Mochi will suggest one" />
@@ -201,19 +220,14 @@ export default function NewStudySet() {
               </select>
             </label>
             {aiAvailable && (
-              <>
-                <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Flashcards
-                  <input className="mochi-field" type="number" min="0" max="40" value={cardCount} onChange={(e) => setCardCount(Math.max(0, Math.min(40, Number(e.target.value) || 0)))} disabled={busy} />
-                </label>
-                <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Quiz questions
-                  <input className="mochi-field" type="number" min="0" max="30" value={quizCount} onChange={(e) => setQuizCount(Math.max(0, Math.min(30, Number(e.target.value) || 0)))} disabled={busy} />
-                </label>
-              </>
+              <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>How many {chosen.unit}
+                <input className="mochi-field" type="number" min="1" max={chosen.max} value={counts[kind]} onChange={(e) => setCounts((c) => ({ ...c, [kind]: Math.max(1, Math.min(chosen.max, Number(e.target.value) || 1)) }))} disabled={busy} />
+              </label>
             )}
           </div>
           {!aiAvailable && (
             <p className="m-0 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>
-              AI isn’t set up, so you’ll write the cards and quiz questions yourself. Your notes stay attached to the set for reference.
+              AI isn’t set up, so you’ll write the {chosen.unit} yourself. Your notes stay attached to the set for reference.
             </p>
           )}
         </section>
@@ -222,7 +236,7 @@ export default function NewStudySet() {
 
         {busy ? (
           <ol className="mochi-panel m-0 flex list-none flex-col gap-2 p-5" aria-live="polite">
-            {STEPS.map((label, i) => (
+            {steps.map((label, i) => (
               <li key={label} className="flex items-center gap-2 text-sm font-semibold" style={{ color: i <= step ? 'var(--mochi-text)' : 'var(--mochi-text-muted)' }}>
                 {i < step ? '✓' : i === step ? <Loader2 size={14} className="animate-spin" /> : '·'} {label}
               </li>
@@ -232,13 +246,13 @@ export default function NewStudySet() {
           <div className="flex flex-wrap items-center justify-end gap-3">
             {aiAvailable ? (
               <>
-                <button type="button" onClick={createEmpty} className="mochi-btn mochi-btn--secondary">Make cards myself</button>
+                <button type="button" onClick={createEmpty} className="mochi-btn mochi-btn--ghost">{chosen.manual}</button>
                 <button type="button" onClick={generate} disabled={!ready} className="mochi-btn mochi-btn--primary">
-                  <Sparkles size={16} aria-hidden="true" /> Create study set
+                  <Sparkles size={16} aria-hidden="true" /> Make {kind === 'quiz' ? 'my quiz' : 'my flashcards'}
                 </button>
               </>
             ) : (
-              <button type="button" onClick={createEmpty} className="mochi-btn mochi-btn--primary">Create study set</button>
+              <button type="button" onClick={createEmpty} className="mochi-btn mochi-btn--primary">Create {kind === 'quiz' ? 'quiz' : 'flashcards'}</button>
             )}
           </div>
         )}

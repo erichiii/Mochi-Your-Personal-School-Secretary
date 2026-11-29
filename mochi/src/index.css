@@ -1171,6 +1171,263 @@ a.mochi-btn:active { transform: translate(1px, 1px); }
   text-decoration: none;
 }
 
+/* ── New study set: "what do you want to make?" choice ─────────── */
+.kind-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--mochi-pink);
+  border-radius: 1.1rem;
+  background: var(--mochi-surface);
+  color: var(--mochi-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kind-option svg { color: var(--mochi-pink-dark); }
+.kind-option:not(:disabled):hover { border-color: var(--mochi-pink-mid); }
+.kind-option[aria-checked="true"] { border-color: var(--mochi-pink-dark); background: var(--mochi-tint); box-shadow: 0 0 0 2px var(--mochi-pink-dark) inset; }
+
+/* ── Flashcards (Review › Flashcards) ──────────────────────────── */
+.flashcard {
+  display: block;
+  width: 100%;
+  height: clamp(16rem, 48vh, 24rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  perspective: 1400px;
+  cursor: pointer;
+}
+
+.flashcard:not(:disabled):hover { transform: none; }
+
+.flashcard__inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.flashcard[data-flipped] .flashcard__inner { transform: rotateY(180deg); }
+
+.flashcard__face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem clamp(1.25rem, 4vw, 3rem);
+  overflow-y: auto;
+  border: 2px solid var(--mochi-border);
+  border-radius: var(--radius-lg);
+  background: var(--mochi-surface);
+  box-shadow: var(--shadow-soft);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard__face--back { border-color: var(--mochi-lavender-mid); background: var(--mochi-lavender); transform: rotateY(180deg); }
+
+.flashcard__corner {
+  position: absolute;
+  top: 1rem;
+  left: 1.25rem;
+  color: var(--mochi-text-soft);
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.flashcard__text {
+  color: var(--mochi-text);
+  font-size: clamp(1.35rem, 3.2vw, 2rem);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+  white-space: pre-wrap;
+}
+
+.flashcard__text--back { color: var(--mochi-lavender-dark); font-size: clamp(1.1rem, 2.4vw, 1.5rem); font-weight: var(--font-weight-medium); line-height: 1.5; }
+.flashcard__hint { position: absolute; bottom: 1rem; color: var(--mochi-text-soft); font-size: 0.75rem; }
+
+.flashcard-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.flashcard-count > span {
+  min-width: 2.25rem;
+  padding: 0.15rem 0.6rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.flashcard-count--learning { color: var(--mochi-warning); }
+.flashcard-count--know { color: var(--mochi-success); }
+
+.flashcard-rate {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: var(--mochi-surface);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.flashcard-rate--learning { color: var(--mochi-warning); }
+.flashcard-rate--know { color: var(--mochi-success); }
+.flashcard-rate--learning:not(:disabled):hover { background: var(--mochi-warning); color: var(--mochi-surface); }
+.flashcard-rate--know:not(:disabled):hover { background: var(--mochi-success); color: var(--mochi-surface); }
+
+.flashcard-ring {
+  display: grid;
+  place-items: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  border-radius: 999px;
+  background: conic-gradient(var(--mochi-success) var(--percent), var(--mochi-tint) 0);
+}
+
+.flashcard-ring > span {
+  display: grid;
+  place-items: center;
+  width: 5.75rem;
+  height: 5.75rem;
+  border-radius: 999px;
+  background: var(--mochi-surface);
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.quiz-icon-btn[data-on] { background: var(--mochi-tint); color: var(--mochi-pink-dark); }
+
+/* ── Quiz player (Review › Quiz) ───────────────────────────────── */
+.quiz-score {
+  min-width: 3.25rem;
+  padding: 0.35rem 0.8rem;
+  border: 2px solid var(--mochi-border);
+  border-radius: 999px;
+  background: var(--mochi-surface);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.quiz-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mochi-text-soft);
+  cursor: pointer;
+}
+
+.quiz-icon-btn:not(:disabled):hover { background: var(--mochi-hover); color: var(--mochi-text); }
+.quiz-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.quiz-icon-btn--lg { width: 3rem; height: 3rem; border: 2px solid var(--mochi-border); border-radius: 1rem; background: var(--mochi-surface); }
+
+.quiz-filters { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 1.1rem; }
+.quiz-filters > button { border-radius: 0.85rem; white-space: nowrap; }
+
+@media (max-width: 480px) {
+  .quiz-filters > button { padding-inline: 0.4rem; font-size: 0.8rem; }
+}
+.quiz-filters > button:disabled { opacity: 0.5; cursor: not-allowed; }
+.quiz-filters__count { font-weight: var(--font-weight-semibold); opacity: 0.8; font-variant-numeric: tabular-nums; }
+
+.quiz-progress { height: 6px; overflow: hidden; border-radius: 999px; background: var(--mochi-tint); }
+.quiz-progress > span { display: block; height: 100%; border-radius: 999px; background: var(--mochi-pink-dark); transition: width var(--dur-base) var(--ease-out); }
+
+.quiz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 2px solid var(--mochi-border);
+  border-radius: var(--radius-lg);
+  background: var(--mochi-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.quiz-card__question {
+  margin: 0;
+  color: var(--mochi-text);
+  font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.35;
+  text-wrap: pretty;
+  white-space: pre-wrap;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--mochi-pink);
+  border-radius: 1rem;
+  background: var(--mochi-surface);
+  color: var(--mochi-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+
+.quiz-option:not(:disabled):hover { border-color: var(--mochi-pink-mid); background: var(--mochi-tint); }
+.quiz-option:disabled { cursor: default; }
+
+.quiz-option__letter {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.55rem;
+  background: var(--mochi-tint);
+  color: var(--mochi-pink-dark);
+  font-size: 0.85rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.quiz-option[data-state="correct"] { border-color: var(--mochi-success); background: color-mix(in srgb, var(--mochi-success) 10%, var(--mochi-surface)); }
+.quiz-option[data-state="correct"] .quiz-option__letter { background: var(--mochi-success); color: var(--mochi-surface); }
+.quiz-option[data-state="wrong"] { border-color: var(--mochi-danger); background: color-mix(in srgb, var(--mochi-danger) 8%, var(--mochi-surface)); }
+.quiz-option[data-state="wrong"] .quiz-option__letter { background: var(--mochi-danger); color: var(--mochi-surface); }
+.quiz-option[data-state="faded"] { opacity: 0.55; }
+
+.quiz-card__explanation {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  background: var(--mochi-tint);
+  color: var(--mochi-text-soft);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
 /* ── Quick capture (Ctrl/⌘ K) ───────────────────────────────── */
 .capture-backdrop {
   position: fixed;

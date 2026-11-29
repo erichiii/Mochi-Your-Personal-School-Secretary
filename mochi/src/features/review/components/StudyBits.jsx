@@ -26,23 +26,22 @@ export function MasteryBar({ stats, height = 8 }) {
   )
 }
 
+// A big flashcard that flips over when tapped (Space works too). Styles: .flashcard in index.css.
 export function FlipCard({ card, flipped, onFlip, topic }) {
   if (!card) return null
-  const face = { position: 'absolute', inset: 0, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px', borderRadius: '20px', border: '2px solid var(--mochi-lavender-mid)', boxShadow: '0 4px 24px rgba(0,0,0,0.06)', textAlign: 'center', overflowY: 'auto' }
   return (
-    <button type="button" onClick={onFlip} aria-label={flipped ? 'Show question' : 'Show answer'}
-      style={{ width: '100%', maxWidth: '640px', height: '280px', perspective: '1000px', cursor: 'pointer', flexShrink: 0, background: 'none', border: 'none', padding: 0 }}>
-      <div style={{ position: 'relative', width: '100%', height: '100%', transformStyle: 'preserve-3d', transition: 'transform 0.45s ease', transform: flipped ? 'rotateY(180deg)' : 'none' }}>
-        <div style={{ ...face, background: 'var(--mochi-surface)' }} aria-hidden={flipped}>
-          {topic && <p className="mb-3 mochi-label">{topic}</p>}
-          <p style={{ color: 'var(--mochi-text)', fontSize: '19px', fontWeight: 600, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{card.front}</p>
-          <p className="mt-5 text-[10px]" style={{ color: 'var(--mochi-text-muted)' }}>Click or press Space to flip</p>
-        </div>
-        <div style={{ ...face, background: 'var(--mochi-lavender)', transform: 'rotateY(180deg)' }} aria-hidden={!flipped}>
-          <p className="mb-3 mochi-label" style={{ color: 'var(--mochi-lavender-dark)', opacity: 0.7 }}>Answer</p>
-          <p style={{ color: 'var(--mochi-lavender-dark)', fontSize: '17px', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{card.back}</p>
-        </div>
-      </div>
+    <button type="button" className="flashcard" data-flipped={flipped || undefined} onClick={onFlip} aria-label={flipped ? `Answer: ${card.back}. Tap to see the question.` : `${card.front}. Tap to see the answer.`}>
+      <span className="flashcard__inner">
+        <span className="flashcard__face" aria-hidden="true">
+          {topic && <span className="flashcard__corner">{topic}</span>}
+          <span className="flashcard__text">{card.front}</span>
+          <span className="flashcard__hint">Tap to flip</span>
+        </span>
+        <span className="flashcard__face flashcard__face--back" aria-hidden="true">
+          <span className="flashcard__corner">Answer</span>
+          <span className="flashcard__text flashcard__text--back">{card.back}</span>
+        </span>
+      </span>
     </button>
   )
 }

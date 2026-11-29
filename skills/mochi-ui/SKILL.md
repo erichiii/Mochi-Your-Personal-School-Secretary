@@ -84,6 +84,9 @@ Full-bleed screens (Schedule board, the Notes editor) keep their own layout but 
 | Delete without asking first | Delete, then `showToast('Deleted "X"', restoreFn)` from the store; `Toast` shows it with Undo |
 | Confirm something happened | `showToast('Added "X" to To-do')` (no undo function, no Undo button) |
 | A study session row | `.exam-session` (`data-today`, `data-done`) with an `.exam-session__done` toggle |
+| Pick one of a few big options | `<button role="radio" aria-checked className="kind-option">` inside a `role="radiogroup"` |
+| Multiple-choice question | `.quiz-card` with `.quiz-option` buttons (`data-state: correct / wrong / faded`) and `.quiz-option__letter` |
+| Flashcard | `<FlipCard>` from `features/review/components/StudyBits` (`.flashcard`), with `.flashcard-rate` ✗ / ✓ buttons |
 | Hover colour on a row or icon button | `mochi-hover-fill`, `mochi-hover-text`, `mochi-hover-danger`, `mochi-hover-dim`, `mochi-hover-border` (set `--hover-border` inline) |
 
 Never style hover with `onMouseEnter`/`onMouseLeave`. Use the hover helpers or CSS.

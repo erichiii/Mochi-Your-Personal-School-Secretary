@@ -80,6 +80,26 @@ buttons, tabs and gutters.
       - Removed the duplicate Tiptap Underline extension (StarterKit already includes it; it caused console warnings) and its package.
       - Removed legacy deck state from the store.
 
+## Review revamp (done)
+
+- [x] **Creation journey:**
+      - New study set starts with "What do you want to make?" (Flashcards or Practice quiz), then the material, then the details.
+      - Only the chosen kind is generated, and Mochi opens straight into it.
+      - Review home's empty state links to each kind (`/review/new?kind=cards|quiz`).
+- [x] **Flashcards, Quizlet-style:**
+      - A big flip card with Still learning and Know counters, plus ✗ / ✓ buttons (or ← / →).
+      - A known card slides off right, a still-learning one off left.
+      - Rounds end with a summary ring and a "Keep reviewing N cards" option.
+      - Due cards use spaced repetition on the first pass; "All" is practice that doesn't change due dates.
+      - Shuffle, topic filter, and Edit cards.
+- [x] **Quiz, like the reference screenshot:**
+      - "Question n of N", a score pill, shuffle, download (.txt) and edit buttons.
+      - All / Unanswered / Mistakes filters with counts, a progress bar, and a card with lettered A–D options.
+      - Instant right/wrong feedback with the explanation; Back, Show answer (counts as a mistake), and Skip / Next.
+      - Results with a by-topic breakdown and "Retry mistakes".
+- [x] **Adding the other kind later:** a set made as flashcards shows "Make a quiz" on its Quiz tab (AI, or write your own), and the reverse works too.
+- [x] **Tests:** the logic is in `features/review/quizSession.js`, covered by 9 tests.
+
 ## Phase 4: Reach (done, except sync)
 
 - [x] **Phone layout (≤760px):**
