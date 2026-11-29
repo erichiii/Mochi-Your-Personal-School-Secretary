@@ -2,12 +2,12 @@ import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, Loader2, Pencil, Plus, RotateCcw, Shuffle, Sparkles, Trash2, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import useStore from '../../../app/store/useStore'
-import ConfirmModal from '../../../shared/components/ConfirmModal'
-import { aiAvailable, generateTopicCards } from '../../../shared/lib/gemini'
-import { isDue } from '../../../shared/lib/srs'
-import { FlipCard } from '../components/StudyBits'
-import CardTransfer from '../components/CardTransfer'
+import useStore from '../../app/store/useStore'
+import ConfirmModal from '../../shared/components/ConfirmModal'
+import { aiAvailable, generateTopicCards } from '../../shared/lib/gemini'
+import { isDue } from '../../shared/lib/srs'
+import { FlipCard } from './components/StudyBits'
+import CardTransfer from './components/CardTransfer'
 
 const shuffle = (list) => {
   const out = [...list]
@@ -18,70 +18,55 @@ const shuffle = (list) => {
   return out
 }
 
-export default function CardsTab({ setId, data }) {
+export default function FlashcardsView({ setId, data }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const topic = searchParams.get('topic') || ''
   const [editing, setEditing] = useState(false)
   const pool = useMemo(() => data.cards.filter((c) => !topic || c.topic === topic), [data.cards, topic])
   const due = pool.filter((c) => isDue(c))
-  // Due cards use spaced repetition; "All" is free practice that doesn't move due dates.
-  const [mode, setMode] = useState(() => (due.length ? 'due' : 'all'))
+  // Cards that are due come first and use spaced repetition. Once you're caught up,
+  // "Practise anyway" goes through everything without moving due dates.
+  const [practice, setPractice] = useState(false)
   const [shuffled, setShuffled] = useState(false)
   const [round, setRound] = useState(0) // bump to restart the session
 
-  const setTopic = (value) => setSearchParams(value ? { topic: value } : {}, { replace: true })
-
   if (editing || !data.cards.length) {
-    return (
-      <div className="h-full overflow-y-auto px-5 py-5 sm:px-8">
-        <div className="mx-auto flex max-w-3xl flex-col gap-4">
-          {data.cards.length || editing
-            ? <ManageCards setId={setId} data={data} topic={topic} onDone={data.cards.length ? () => setEditing(false) : null} />
-            : <MakeCards setId={setId} data={data} onWrite={() => setEditing(true)} />}
-        </div>
-      </div>
-    )
+    return data.cards.length || editing
+      ? <ManageCards setId={setId} data={data} topic={topic} onDone={data.cards.length ? () => setEditing(false) : null} />
+      : <MakeCards setId={setId} data={data} onWrite={() => setEditing(true)} />
   }
 
-  const deck = mode === 'due' ? due : pool
+  const deck = practice ? pool : due
   return (
-    <div className="h-full overflow-y-auto px-5 py-5 sm:px-8">
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="mochi-segmented" role="tablist" aria-label="Which cards">
-            <button type="button" role="tab" aria-selected={mode === 'due'} onClick={() => setMode('due')}>Due {due.length}</button>
-            <button type="button" role="tab" aria-selected={mode === 'all'} onClick={() => setMode('all')}>All {pool.length}</button>
-          </div>
-          <span className="flex-1" />
-          <select className="mochi-field" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Topic" style={{ padding: '6px 10px' }}>
-            <option value="">All topics</option>
-            {data.topicNames.map((t) => <option key={t} value={t}>{t}</option>)}
-          </select>
-          <button type="button" onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className="quiz-icon-btn" data-on={shuffled || undefined} aria-label="Shuffle cards" title={shuffled ? 'Shuffle is on' : 'Shuffle'}><Shuffle size={18} aria-hidden="true" /></button>
-          <button type="button" onClick={() => setEditing(true)} className="quiz-icon-btn" aria-label="Edit cards" title="Edit cards"><Pencil size={17} aria-hidden="true" /></button>
-        </div>
-
-        <FlashcardSession
-          // The deck is fixed when a session starts, so finishing the due cards keeps the summary on screen.
-          key={`${mode}|${topic}|${shuffled}|${round}`}
-          deck={shuffled ? shuffle(deck) : deck}
-          spaced={mode === 'due'}
-          onRestart={() => setRound((r) => r + 1)}
-          empty={(
-            <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
-              <Check size={36} aria-hidden="true" style={{ color: 'var(--mochi-success)' }} />
-              <p className="m-0 text-lg font-bold">{pool.length ? `Nothing due${topic ? ` in ${topic}` : ''}` : `No cards${topic ? ` in ${topic}` : ''} yet`}</p>
-              {pool.length > 0 && (
-                <>
-                  <p className="m-0 max-w-sm text-sm" style={{ color: 'var(--mochi-text-soft)' }}>These cards come back when it’s time to review them. You can still practise now; it won’t change when they’re due.</p>
-                  <button type="button" onClick={() => setMode('all')} className="mochi-btn mochi-btn--primary">Study all {pool.length} cards</button>
-                </>
-              )}
-            </div>
-          )}
-        />
+    <>
+      <div className="study-toolbar">
+        <h1 className="study-toolbar__title">Flashcards</h1>
+        {topic && (
+          <button type="button" className="mochi-chip" onClick={() => setSearchParams({}, { replace: true })} aria-label={`Only ${topic}. Show all cards`}>
+            {topic} <X size={13} aria-hidden="true" />
+          </button>
+        )}
+        <span className="flex-1" />
+        <button type="button" onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className="quiz-icon-btn" data-on={shuffled || undefined} aria-label="Shuffle cards" title={shuffled ? 'Shuffle is on' : 'Shuffle'}><Shuffle size={18} aria-hidden="true" /></button>
+        <button type="button" onClick={() => setEditing(true)} className="quiz-icon-btn" aria-label="Edit cards" title="Edit cards"><Pencil size={17} aria-hidden="true" /></button>
       </div>
-    </div>
+
+      <FlashcardSession
+        // The deck is fixed when a session starts, so finishing the due cards keeps the summary on screen.
+        key={`${practice}|${topic}|${shuffled}|${round}`}
+        deck={shuffled ? shuffle(deck) : deck}
+        spaced={!practice}
+        onRestart={() => { setPractice(true); setRound((r) => r + 1) }}
+        empty={(
+          <div className="study-empty">
+            <Check size={32} aria-hidden="true" style={{ color: 'var(--mochi-success)' }} />
+            <p className="m-0 font-bold">You’re all caught up</p>
+            <p className="m-0 text-sm">These cards come back when it’s time to review them.</p>
+            <button type="button" onClick={() => setPractice(true)} className="mochi-btn mochi-btn--secondary">Practise all {pool.length} anyway</button>
+          </div>
+        )}
+      />
+    </>
   )
 }
 
@@ -186,17 +171,12 @@ function FlashcardSession({ deck, spaced, onRestart, empty }) {
     const total = known + learning
     const percent = total ? Math.round((known / total) * 100) : 0
     return (
-      <div className="quiz-card items-center text-center">
-        <div className="flashcard-ring" style={{ '--percent': `${percent}%` }} role="img" aria-label={`You know ${percent}% of these cards`}>
-          <span>{percent}%</span>
-        </div>
-        <p className="mochi-page-title m-0 text-2xl">{learning ? 'Nice round! Keep going.' : 'Way to go! You know every card.'}</p>
-        <p className="m-0 text-sm font-semibold" style={{ color: 'var(--mochi-text-soft)' }}>
-          Know <strong style={{ color: 'var(--mochi-success)' }}>{known}</strong>, still learning <strong style={{ color: 'var(--mochi-warning)' }}>{learning}</strong>
-        </p>
+      <div className="study-empty">
+        <p className="mochi-page-title m-0 text-3xl" style={{ fontVariantNumeric: 'tabular-nums' }}>{known} of {total}</p>
+        <p className="m-0">{learning ? `You know ${percent}%. ${learning} still to learn.` : 'You know every card. Nice!'}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          {learning > 0 && <button type="button" onClick={keepReviewing} className="mochi-btn mochi-btn--primary">Keep reviewing {learning} card{learning === 1 ? '' : 's'}</button>}
-          <button type="button" onClick={onRestart} className="mochi-btn mochi-btn--secondary"><RotateCcw size={15} aria-hidden="true" /> Restart</button>
+          {learning > 0 && <button type="button" onClick={keepReviewing} className="mochi-btn mochi-btn--primary">Keep reviewing {learning}</button>}
+          <button type="button" onClick={onRestart} className="mochi-btn mochi-btn--secondary"><RotateCcw size={15} aria-hidden="true" /> Study all again</button>
         </div>
       </div>
     )
@@ -205,8 +185,8 @@ function FlashcardSession({ deck, spaced, onRestart, empty }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="flashcard-count flashcard-count--learning"><span>{learning}</span> Still learning</span>
-        <span className="flashcard-count flashcard-count--know">Know <span>{known}</span></span>
+        <span className="flashcard-count"><span>{learning}</span> Still learning</span>
+        <span className="flashcard-count">Know <span>{known}</span></span>
       </div>
 
       <AnimatePresence mode="wait" initial={false} custom={lastKnew}>
@@ -229,17 +209,14 @@ function FlashcardSession({ deck, spaced, onRestart, empty }) {
       </AnimatePresence>
 
       <div className="flex items-center justify-center gap-6">
-        <button type="button" onClick={() => rate(false)} disabled={busy} className="flashcard-rate flashcard-rate--learning" aria-label="Still learning (left arrow)" title="Still learning (←)">
-          <X size={24} aria-hidden="true" />
+        <button type="button" onClick={() => rate(false)} disabled={busy} className="flashcard-rate" aria-label="Still learning (left arrow)" title="Still learning (←)">
+          <X size={22} aria-hidden="true" />
         </button>
         <span className="min-w-[4.5rem] text-center text-base font-bold" style={{ fontVariantNumeric: 'tabular-nums' }}>{index + 1} / {roundCards.length}</span>
-        <button type="button" onClick={() => rate(true)} disabled={busy} className="flashcard-rate flashcard-rate--know" aria-label="Know (right arrow)" title="Know (→)">
-          <Check size={24} aria-hidden="true" />
+        <button type="button" onClick={() => rate(true)} disabled={busy} className="flashcard-rate" aria-label="Know (right arrow)" title="Know (→)">
+          <Check size={22} aria-hidden="true" />
         </button>
       </div>
-      <p className="m-0 text-center text-xs" style={{ color: 'var(--mochi-text-soft)' }}>
-        Space to flip, ← still learning, → know{roundSpaced ? '' : '. Practice round: due dates don’t change.'}
-      </p>
     </div>
   )
 }

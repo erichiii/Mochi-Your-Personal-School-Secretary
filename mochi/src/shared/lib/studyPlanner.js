@@ -115,9 +115,9 @@ export function planExam({ exam, topicStats = [], classesByDay = {}, today = Dat
 
 // Where "Start" takes the student for a session of a linked study set.
 export const sessionLink = (setId, session) => {
-  if (session.final) return `/review/${setId}/quiz`
+  if (session.final) return `/study/${setId}/quiz`
   const topic = session.topic ? `?topic=${encodeURIComponent(session.topic)}` : ''
-  return `/review/${setId}/${session.mode}${topic}`
+  return `/study/${setId}/${session.mode}${topic}`
 }
 
 export const describeSession = (session) => {

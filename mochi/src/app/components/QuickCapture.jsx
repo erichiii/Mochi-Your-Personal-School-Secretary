@@ -1,28 +1,28 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, BookOpenCheck, CalendarDays, CheckSquare, FilePlus2, GraduationCap, House, Layers, ListPlus, NotebookText, Plus } from 'lucide-react'
+import { ArrowRight, BookOpenCheck, CalendarDays, CheckSquare, FilePlus2, House, Layers, ListPlus, NotebookText, Plus, StickyNote, Sun } from 'lucide-react'
 import useStore from '../store/useStore'
 import { notebookFromPath, parseQuickCard } from '../../shared/lib/capture'
+import { dayKey } from '../../shared/lib/studyPlanner'
 import { readLastWorkspacePath, findNotebookId, notesPath } from '../../features/notes/notesPaths'
 
 const PLACES = [
-  { label: 'Today', to: '/dashboard', Icon: House },
+  { label: 'Today', to: '/today', Icon: House },
+  { label: 'Week', to: '/today/week', Icon: CalendarDays },
   { label: 'Notes', to: '/notes', Icon: NotebookText },
-  { label: 'Review', to: '/review', Icon: BookOpenCheck },
-  { label: 'New study set', to: '/review/new', Icon: Plus },
-  { label: 'Exams', to: '/exams', Icon: GraduationCap },
-  { label: 'To-do', to: '/todo', Icon: CheckSquare },
-  { label: 'Schedule', to: '/schedule', Icon: CalendarDays },
+  { label: 'Study', to: '/study', Icon: BookOpenCheck },
+  { label: 'New deck', to: '/study/new', Icon: Plus },
+  { label: 'Tasks', to: '/tasks', Icon: CheckSquare },
 ]
 
-// Ctrl/⌘ K (or the + button on phones): type once, then add it as a task, a note or a
-// flashcard, or jump to a page.
+// Ctrl/⌘ K (or the + button on phones): type once, then add it as a task, a note, a sticky
+// note or a flashcard, or jump to a page.
 function CaptureDialog({ onClose }) {
   const navigate = useNavigate()
   const listId = useId()
   const inputRef = useRef(null)
-  const { notes, subjects, studySets, loadNotes, loadSubjects, loadStudySets, createTask, discardTask, createNote, addCardsToSet, showToast } = useStore()
+  const { notes, subjects, studySets, loadNotes, loadSubjects, loadStudySets, createTask, discardTask, createNote, createStickyNote, addCardsToSet, showToast } = useStore()
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
 
@@ -43,9 +43,13 @@ function CaptureDialog({ onClose }) {
           showToast(`Added a card to ${latestSet.title}`)
         } })
       }
-      list.push({ id: 'task', Icon: ListPlus, label: 'Add to To-do', hint: trimmed, run: async () => {
+      list.push({ id: 'myday', Icon: Sun, label: 'Add to My Day', hint: trimmed, run: async () => {
+        const id = await createTask({ title: trimmed, myDay: dayKey(Date.now()) })
+        showToast(`Added "${trimmed}" to My Day`, () => discardTask(id))
+      } })
+      list.push({ id: 'task', Icon: ListPlus, label: 'Add to Tasks', hint: trimmed, run: async () => {
         const id = await createTask({ title: trimmed })
-        showToast(`Added "${trimmed}" to To-do`, () => discardTask(id))
+        showToast(`Added "${trimmed}" to Tasks`, () => discardTask(id))
       } })
       if (notebookId != null) {
         list.push({ id: 'note', Icon: FilePlus2, label: 'New note', hint: trimmed, run: async () => {
@@ -54,6 +58,9 @@ function CaptureDialog({ onClose }) {
         } })
       }
     }
+    if (trimmed) {
+      list.push({ id: 'sticky', Icon: StickyNote, label: 'Sticky note', hint: trimmed, run: () => createStickyNote(trimmed) })
+    }
     const query = trimmed.toLowerCase()
     for (const place of PLACES) {
       if (!query || place.label.toLowerCase().includes(query)) {
@@ -61,7 +68,7 @@ function CaptureDialog({ onClose }) {
       }
     }
     return list
-  }, [trimmed, card, latestSet, notebookId, addCardsToSet, createTask, discardTask, createNote, navigate, showToast])
+  }, [trimmed, card, latestSet, notebookId, addCardsToSet, createTask, discardTask, createNote, createStickyNote, navigate, showToast])
 
   const selected = Math.min(active, actions.length - 1)
 

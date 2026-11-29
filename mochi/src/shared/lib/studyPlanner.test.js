@@ -73,8 +73,8 @@ describe('planExam', () => {
 
 describe('session helpers', () => {
   it('links to the right tab and topic', () => {
-    expect(sessionLink(3, { mode: 'cards', topic: 'Active transport' })).toBe('/review/3/cards?topic=Active%20transport')
-    expect(sessionLink(3, { final: true })).toBe('/review/3/quiz')
+    expect(sessionLink(3, { mode: 'cards', topic: 'Active transport' })).toBe('/study/3/cards?topic=Active%20transport')
+    expect(sessionLink(3, { final: true })).toBe('/study/3/quiz')
   })
 
   it('describes sessions in plain words', () => {

@@ -89,7 +89,7 @@ self.addEventListener('fetch', (event) => {
 // Tapping a reminder opens (or focuses) Mochi on the page it's about.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = event.notification.data?.url ?? '/dashboard'
+  const url = event.notification.data?.url ?? '/today'
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
       const open = windows.find((w) => 'focus' in w)

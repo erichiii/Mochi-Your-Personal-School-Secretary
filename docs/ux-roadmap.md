@@ -13,6 +13,25 @@ closer to what the app actually does.
 
 ---
 
+## Simplification (latest, Nov 2026)
+
+The app felt overloaded: six pages, five extra sidebar buttons, and features that overlapped.
+It's now four pages that each have one job:
+
+| Before | Now |
+|---|---|
+| Dashboard (6 widgets) | **Today**: classes, My Day tasks, today's study. Schedule is its **Week** view |
+| Review + Exams | **Study**: upcoming exams, then decks. A deck is two buttons (Flashcards, Quiz) and its topics |
+| To-do (progress ring, effort and priority columns, "free day" card) | **Tasks**, like Microsoft To Do: My Day, Important, Planned, Exams, a list per subject, steps, a details pane. **Let Mochi arrange** stays; effort lives in the details pane |
+| Sticky note, Backup, Reminders, Theme buttons | **Settings** (name, theme, reminders, subjects, backup). Sticky notes moved into **Add** |
+
+- **Removed:** the mind map (and `@xyflow/react`), the Overview tab, mastery levels and badges, the quiz keyboard-hint lines, the separate Exams page, and the old dashboard.
+- **Fixed confusing logic:**
+  - An "active term" no longer has to be picked first. The term you view in Week becomes current, and the newest term is used by default.
+  - Exams are just tasks marked as exams.
+  - Flashcards show due cards first, then "Practise anyway". The old Due/All switch is gone.
+- **Old links redirect:** `/dashboard`, `/schedule`, `/todo`, `/review/...`, `/exams`.
+
 ## Phase 1: Foundations and the first connection (done in this pass)
 
 Goal: fix what makes the app feel unfinished, and make the dashboard show the first link

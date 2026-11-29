@@ -8,14 +8,14 @@ The project is built around a soft pink pixel-style interface and a study workfl
 
 ## Features
 
-- **Dashboard** — quick overview of upcoming tasks, recent notes, subjects, and today’s schedule.
-- **Notes workspace** — notebook/module organization with a rich text editor powered by Tiptap.
-- **AI study tools** — Gemini-assisted note generation, primers, reviewers, quizzes, and flashcards.
-- **To-do manager** — task tracking with priority suggestions, days-left labels, filters, and completion states.
-- **Schedule planner** — weekly class schedule view with export/edit flows.
-- **Study plans** — structured plans for exams and review sessions.
-- **Sticky notes** — lightweight notes for quick reminders.
-- **Mochi UI system** — custom pink/purple palette, rounded components, pixel mascot assets, and student-friendly layout patterns.
+Mochi has four pages, plus **Add** (Ctrl/⌘ K) and **Settings**:
+
+- **Today** — your day in one place: today's classes, My Day tasks, and what to study. A **Week** view holds your class timetable (type it in or read it from a photo, export it as a wallpaper or calendar file).
+- **Notes** — folders and notebooks with a rich text editor (Tiptap), with AI help to prepare notes from your materials. "Make a study deck" turns a note into flashcards or a quiz.
+- **Study** — your decks and upcoming exams. A deck has flashcards (Quizlet-style, with spaced repetition) and a multiple-choice quiz, sorted by topic, and shows which topics need practice. Exams get a study plan that fits around your classes.
+- **Tasks** — lists like Microsoft To Do: My Day, Important, Planned, Exams, and one list per subject. Tasks have steps, due dates, reminders and notes. **Let Mochi arrange** orders them by urgency, kind of work and effort.
+
+Also: sticky notes and a focus timer, works offline and installs as an app, and your data stays on your device (Backup & restore in Settings).
 
 ## Tech Stack
 

@@ -1,12 +1,10 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Download, Loader2, Pencil, Plus, RotateCcw, Shuffle, Sparkles, Target, Trash2, X } from 'lucide-react'
-import useStore from '../../../app/store/useStore'
-import ConfirmModal from '../../../shared/components/ConfirmModal'
-import { aiAvailable, generateTopicQuiz } from '../../../shared/lib/gemini'
-import { levelFor } from '../../../shared/lib/mastery'
-import { LevelBadge } from '../components/StudyBits'
-import { counts, exportQuestions, nextQuestionId, orderQuestions, resultsByTopic, shuffleOrder, visibleQuestions } from '../quizSession'
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Loader2, MoreHorizontal, Pencil, Plus, RotateCcw, Shuffle, Sparkles, Trash2, X } from 'lucide-react'
+import useStore from '../../app/store/useStore'
+import ConfirmModal from '../../shared/components/ConfirmModal'
+import { aiAvailable, generateTopicQuiz } from '../../shared/lib/gemini'
+import { counts, exportQuestions, nextQuestionId, orderQuestions, resultsByTopic, shuffleOrder, visibleQuestions } from './quizSession'
 
 const LETTERS = ['A', 'B', 'C', 'D']
 const FILTER_LABELS = [['all', 'All'], ['unanswered', 'Unanswered'], ['mistakes', 'Mistakes']]
@@ -17,37 +15,33 @@ const download = (name, text) => {
   URL.revokeObjectURL(url)
 }
 
-export default function QuizTab({ setId, data }) {
+export default function QuizView({ setId, data }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [editing, setEditing] = useState(false)
-  // Links from exam plans and the overview narrow the quiz to a topic or to weak spots.
+  // Links from exam sessions narrow the quiz to a topic (or to the topics that need practice).
   const topic = searchParams.get('topic')
   const weakOnly = searchParams.get('focus') === 'weak' && data.weak.length > 0
   const scopeTopics = topic ? [topic] : weakOnly ? data.weak : null
   const pool = data.questions.filter((q) => !scopeTopics || scopeTopics.includes(q.topic))
   const clearScope = () => setSearchParams({}, { replace: true })
 
+  if (editing || !data.questions.length) {
+    return data.questions.length || editing
+      ? <ManageQuestions setId={setId} data={data} onDone={data.questions.length ? () => setEditing(false) : null} />
+      : <MakeQuiz setId={setId} data={data} onWrite={() => setEditing(true)} />
+  }
+
   return (
-    <div className="h-full overflow-y-auto px-5 py-5 sm:px-8">
-      <div className="mx-auto flex max-w-3xl flex-col gap-4">
-        {editing || !data.questions.length ? (
-          data.questions.length || editing
-            ? <ManageQuestions setId={setId} data={data} onDone={data.questions.length ? () => setEditing(false) : null} />
-            : <MakeQuiz setId={setId} data={data} onWrite={() => setEditing(true)} />
-        ) : (
-          <QuizPlayer
-            // A fresh session whenever the scope or the set of questions changes.
-            key={`${topic}|${weakOnly}|${pool.map((q) => q.id).join(',')}`}
-            setId={setId}
-            data={data}
-            pool={pool}
-            scopeLabel={topic ? `Topic: ${topic}` : weakOnly ? 'Weak spots only' : null}
-            onClearScope={clearScope}
-            onEdit={() => setEditing(true)}
-          />
-        )}
-      </div>
-    </div>
+    <QuizPlayer
+      // A fresh session whenever the scope or the set of questions changes.
+      key={`${topic}|${weakOnly}|${pool.map((q) => q.id).join(',')}`}
+      setId={setId}
+      data={data}
+      pool={pool}
+      scopeLabel={topic ?? (weakOnly ? 'Needs practice' : null)}
+      onClearScope={clearScope}
+      onEdit={() => setEditing(true)}
+    />
   )
 }
 
@@ -100,6 +94,7 @@ function QuizPlayer({ setId, data, pool, scopeLabel, onClearScope, onEdit }) {
   const [filter, setFilter] = useState('all')
   const [currentId, setCurrentId] = useState(() => order[0]?.id ?? null)
   const [finished, setFinished] = useState(false)
+  const [menu, setMenu] = useState(false)
 
   const tally = counts(order, answers)
   const list = visibleQuestions(order, answers, filter, currentId)
@@ -170,22 +165,33 @@ function QuizPlayer({ setId, data, pool, scopeLabel, onClearScope, onEdit }) {
   }
 
   const toolbar = (
-    <div className="flex items-center gap-2">
-      <span className="quiz-score" title="Right / answered">{tally.correct}/{tally.answered}</span>
+    <div className="study-toolbar">
+      <h1 className="study-toolbar__title">Quiz</h1>
+      {scopeLabel && (
+        <button type="button" onClick={onClearScope} className="mochi-chip" aria-label={`Only ${scopeLabel}. Show all questions`}>
+          {scopeLabel} <X size={13} aria-hidden="true" />
+        </button>
+      )}
+      <span className="flex-1" />
+      {tally.answered > 0 && <span className="quiz-score" title="Right / answered">{tally.correct}/{tally.answered}</span>}
       <button type="button" onClick={shuffle} className="quiz-icon-btn" aria-label="Shuffle questions" title="Shuffle questions"><Shuffle size={18} aria-hidden="true" /></button>
-      <button type="button" onClick={() => download(`${data.studySet.title} quiz.txt`, exportQuestions(data.studySet.title, pool))} className="quiz-icon-btn" aria-label="Download questions" title="Download questions (.txt)"><Download size={18} aria-hidden="true" /></button>
-      <button type="button" onClick={onEdit} className="quiz-icon-btn" aria-label="Edit questions" title="Edit questions"><Pencil size={17} aria-hidden="true" /></button>
+      <div className="relative">
+        <button type="button" className="quiz-icon-btn" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-label="Quiz options"><MoreHorizontal size={20} aria-hidden="true" /></button>
+        {menu && (
+          <div className="menu" role="menu" onMouseLeave={() => setMenu(false)}>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); onEdit() }}>Edit questions</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); download(`${data.studySet.title} quiz.txt`, exportQuestions(data.studySet.title, pool)) }}>Download as text</button>
+          </div>
+        )}
+      </div>
     </div>
   )
 
   if (finished) {
     return (
       <>
-        <div className="flex items-center justify-between gap-3">
-          <button type="button" onClick={() => setFinished(false)} className="mochi-btn mochi-btn--ghost mochi-btn--sm"><ArrowLeft size={15} aria-hidden="true" /> Review answers</button>
-          {toolbar}
-        </div>
-        <QuizResults setId={setId} data={data} order={order} answers={answers} onRetryMistakes={() => restart(true)} onRestart={() => restart(false)} />
+        {toolbar}
+        <QuizResults setId={setId} data={data} order={order} answers={answers} onRetryMistakes={() => restart(true)} onRestart={() => restart(false)} onReview={() => setFinished(false)} />
       </>
     )
   }
@@ -199,25 +205,16 @@ function QuizPlayer({ setId, data, pool, scopeLabel, onClearScope, onEdit }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="m-0 text-base font-bold">Question {index + 1} of {list.length}</p>
-          {scopeLabel && (
-            <button type="button" onClick={onClearScope} className="mochi-chip mt-1" aria-label={`${scopeLabel}. Show all questions`}>
-              {scopeLabel} <X size={13} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-        {toolbar}
-      </div>
+      {toolbar}
 
-      <div className="mochi-segmented quiz-filters" role="tablist" aria-label="Show questions">
+      {/* The filters only matter once something has been answered. */}
+      {tally.answered > 0 && <div className="mochi-segmented quiz-filters" role="tablist" aria-label="Show questions">
         {FILTER_LABELS.map(([key, label]) => (
           <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => changeFilter(key)} disabled={key !== 'all' && tally[key] === 0}>
             {label} <span className="quiz-filters__count">{tally[key]}</span>
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="quiz-progress" role="progressbar" aria-label="Answered" aria-valuemin={0} aria-valuemax={tally.all} aria-valuenow={tally.answered}>
         <span style={{ width: `${(tally.answered / tally.all) * 100}%` }} />
@@ -225,11 +222,10 @@ function QuizPlayer({ setId, data, pool, scopeLabel, onClearScope, onEdit }) {
 
       <section className="quiz-card" aria-labelledby="quiz-question">
         <div className="flex items-center justify-between gap-3">
-          <span className="mochi-label">Multiple choice{q.topic ? `, ${q.topic}` : ''}</span>
-          <span className="mochi-label" style={{ fontVariantNumeric: 'tabular-nums' }}>{order.indexOf(q) + 1} / {order.length}</span>
+          <span className="quiz-card__count">Question {index + 1} of {list.length}</span>
+          {q.topic && <span className="quiz-card__count">{q.topic}</span>}
         </div>
         <h2 id="quiz-question" className="quiz-card__question">{q.question}</h2>
-        <p className="m-0 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>{answer ? (answer.correct ? 'Correct!' : answer.picked == null ? 'Here’s the answer.' : 'Not quite.') : 'Choose one answer.'}</p>
 
         <div className="flex flex-col gap-2.5" role="group" aria-label="Answers">
           {q.options.map((opt, i) => (
@@ -242,8 +238,10 @@ function QuizPlayer({ setId, data, pool, scopeLabel, onClearScope, onEdit }) {
           ))}
         </div>
 
-        {answer && q.explanation && (
-          <p className="quiz-card__explanation" aria-live="polite">{q.explanation}</p>
+        {answer && (
+          <p className="quiz-card__explanation" aria-live="polite">
+            <strong>{answer.correct ? 'Correct.' : answer.picked == null ? 'Here’s the answer.' : 'Not quite.'}</strong>{q.explanation ? ` ${q.explanation}` : ''}
+          </p>
         )}
       </section>
 
@@ -271,12 +269,11 @@ function QuizPlayer({ setId, data, pool, scopeLabel, onClearScope, onEdit }) {
           </>
         )}
       </div>
-      <p className="m-0 text-center text-xs" style={{ color: 'var(--mochi-text-soft)' }}>Keys: A–D or 1–4 to answer, → next, ← back</p>
     </>
   )
 }
 
-function QuizResults({ setId, data, order, answers, onRetryMistakes, onRestart }) {
+function QuizResults({ setId, data, order, answers, onRetryMistakes, onRestart, onReview }) {
   const addQuestionsToSet = useStore((s) => s.addQuestionsToSet)
   const [gen, setGen] = useState({ loading: false, error: '', added: 0 })
   const tally = counts(order, answers)
@@ -297,26 +294,26 @@ function QuizResults({ setId, data, order, answers, onRetryMistakes, onRestart }
 
   return (
     <>
-      <div className="quiz-card items-center text-center">
-        <p className="mochi-page-title m-0 text-5xl" style={{ fontVariantNumeric: 'tabular-nums' }}>{tally.correct}/{tally.answered}</p>
-        <p className="m-0 text-base font-semibold" style={{ color: 'var(--mochi-text-soft)' }}>
-          {percent === 100 ? 'Perfect score! Mochi is proud of you.' : percent >= 70 ? `${percent}% right. Nice work, a few things to tighten up.` : `${percent}% right. Good practice: your weak spots are below.`}
-        </p>
+      <div className="study-empty">
+        <p className="mochi-page-title m-0 text-4xl" style={{ fontVariantNumeric: 'tabular-nums' }}>{tally.correct} of {tally.answered}</p>
+        <p className="m-0">{percent === 100 ? 'Perfect score!' : `${percent}% right.`}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
-          {tally.mistakes > 0 && <button type="button" onClick={onRetryMistakes} className="mochi-btn mochi-btn--primary"><Target size={15} aria-hidden="true" /> Retry {tally.mistakes} mistake{tally.mistakes === 1 ? '' : 's'}</button>}
-          <button type="button" onClick={onRestart} className="mochi-btn mochi-btn--secondary"><RotateCcw size={15} aria-hidden="true" /> Start over</button>
+          {tally.mistakes > 0 && <button type="button" onClick={onRetryMistakes} className="mochi-btn mochi-btn--primary">Retry {tally.mistakes} mistake{tally.mistakes === 1 ? '' : 's'}</button>}
+          <button type="button" onClick={onReview} className="mochi-btn mochi-btn--secondary">Review answers</button>
+          <button type="button" onClick={onRestart} className="mochi-btn mochi-btn--ghost"><RotateCcw size={15} aria-hidden="true" /> Start over</button>
         </div>
       </div>
 
-      <div className="mochi-panel flex flex-col gap-2 p-5">
-        <p className="m-0 mb-1 mochi-label">By topic</p>
-        {byTopic.map((t) => (
-          <div key={t.topic} className="flex items-center gap-2 text-sm">
-            <span className="min-w-0 flex-1 truncate font-semibold">{t.topic}</span>
-            <span className="text-xs" style={{ color: 'var(--mochi-text-soft)' }}>{t.right}/{t.total}</span>
-            <LevelBadge level={levelFor(t.accuracy, t.total)} />
-          </div>
-        ))}
+      <section className="flex flex-col gap-2" aria-labelledby="by-topic">
+        <h2 id="by-topic" className="study-section-title">By topic</h2>
+        <ul className="study-list">
+          {byTopic.map((t) => (
+            <li key={t.topic} className="topic-row">
+              <span className="min-w-0 flex-1 study-row__title">{t.topic}</span>
+              <span className="study-row__meta" style={{ fontVariantNumeric: 'tabular-nums' }}>{t.right} of {t.total}</span>
+            </li>
+          ))}
+        </ul>
         {missedTopics.length > 0 && aiAvailable && data.studySet.sourceText && (
           <button type="button" onClick={generateFresh} disabled={gen.loading} className="mochi-btn mochi-btn--secondary mt-2 self-start">
             {gen.loading ? <><Loader2 size={14} className="animate-spin" aria-hidden="true" /> Writing…</> : <><Sparkles size={14} aria-hidden="true" /> New questions on my weak topics</>}
@@ -324,7 +321,7 @@ function QuizResults({ setId, data, order, answers, onRetryMistakes, onRestart }
         )}
         {gen.error && <p role="alert" className="m-0 text-xs font-semibold" style={{ color: 'var(--mochi-danger)' }}>{gen.error}</p>}
         {gen.added > 0 && <p role="status" className="m-0 text-xs font-semibold" style={{ color: 'var(--mochi-success)' }}>Added {gen.added} new questions. Start over to try them.</p>}
-      </div>
+      </section>
     </>
   )
 }

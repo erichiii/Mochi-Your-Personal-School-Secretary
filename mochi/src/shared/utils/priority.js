@@ -104,3 +104,25 @@ export const priorityMeta = (score, isDone = false) => {
   if (score >= 35) return { label: 'Plan ahead', bg: '#f6e6f1', text: 'var(--mochi-text-soft)' }
   return { label: 'Low pressure', bg: '#e7f6e8', text: '#55775b' }
 }
+
+/**
+ * "Let Mochi arrange": highest priority first (deadline, assessment type, effort), then the
+ * nearer deadline, the heavier graded weight and the bigger effort, then oldest first.
+ */
+export const arrangeTasks = (tasks) =>
+  [...tasks]
+    .map((task) => ({ task, priority: getPriorityBreakdown(task) }))
+    .sort((a, b) => {
+      if (b.priority.finalScore !== a.priority.finalScore) return b.priority.finalScore - a.priority.finalScore
+      const aDeadline = a.task.deadline ?? Number.MAX_SAFE_INTEGER
+      const bDeadline = b.task.deadline ?? Number.MAX_SAFE_INTEGER
+      if (aDeadline !== bDeadline) return aDeadline - bDeadline
+      if (b.priority.gradedWeight !== a.priority.gradedWeight) return b.priority.gradedWeight - a.priority.gradedWeight
+      if (b.priority.effort !== a.priority.effort) return b.priority.effort - a.priority.effort
+      return (a.task.createdAt ?? 0) - (b.task.createdAt ?? 0)
+    })
+    .map(({ task }) => task)
+
+/** Default order: soonest due date first, tasks without a date last, then oldest first. */
+export const sortByDueDate = (tasks) =>
+  [...tasks].sort((a, b) => ((a.deadline ?? Number.MAX_SAFE_INTEGER) - (b.deadline ?? Number.MAX_SAFE_INTEGER)) || ((a.createdAt ?? 0) - (b.createdAt ?? 0)))

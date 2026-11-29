@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, RotateCcw, Timer, X } from 'lucide-react'
-import useStore from '../../../app/store/useStore'
-import mochiLogo from '../../../../../ui-revamp/mochi_assets/mochi_loggo.png'
+import useStore from '../../app/store/useStore'
+import mochiLogo from '../../assets/mascots/mochi-logo.png'
 
 const SHORT = 5 * 60
 const LONG = 15 * 60

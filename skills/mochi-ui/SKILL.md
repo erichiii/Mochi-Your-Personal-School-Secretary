@@ -11,12 +11,29 @@ description: >
 Tokens and primitives live in `mochi/src/index.css`. Shared React pieces live in
 `mochi/src/shared/components/`. Use them before writing new styles.
 
+## Structure
+
+Four pages (Today, Notes, Study, Tasks), plus Add (Ctrl/⌘ K) and Settings. Don't add a page
+for something that fits inside one of them.
+- **Today:** My Day, today's classes, today's study. Its Week view holds the timetable.
+- **Study:** decks (flashcards and quiz) and upcoming exams.
+- **Tasks:** Microsoft To Do-style lists, including "Let Mochi arrange".
+- **Subjects** are the one shared idea for "a class". A subject is also a list in Tasks.
+
+## Keep it simple
+
+The student should never feel overwhelmed. Before adding UI, ask whether it is needed right now.
+- One primary action per screen. Put secondary actions behind a ⋯ menu.
+- No badges, levels, percentages or counters unless the student acts on them.
+- No keyboard-hint lines under content. Put shortcuts in `title` tooltips.
+- Show controls only once they matter. For example, the quiz filters appear after the first answer.
+- Calm screens (Today, Study, Tasks): white rows, 1px `--mochi-line` borders, pink only for accents.
+
 ## Personality (keep it)
 
-- Hot-pink sidebar, soft pink pages, white panels with pink borders.
-- Pixel-art cat mascots (`src/assets/mascots/`) on page headers, the loading state and the dashboard.
+- Hot-pink sidebar, soft pink pages, pixel-art cat mascots (`src/assets/mascots/`) on headers and the loading state.
 - Celebration GIFs (`public/yipee/`) when a task is completed.
-- Friendly, plain copy ("Wohoo! Your task list is clear."). Never corporate, never all caps.
+- Friendly, plain copy ("All done for today."). Never corporate, never all caps.
 
 ## Typography
 
@@ -83,10 +100,12 @@ Full-bleed screens (Schedule board, the Notes editor) keep their own layout but 
 | Confirm a delete | `<ConfirmModal … />` (focuses Cancel; Escape closes) |
 | Delete without asking first | Delete, then `showToast('Deleted "X"', restoreFn)` from the store; `Toast` shows it with Undo |
 | Confirm something happened | `showToast('Added "X" to To-do')` (no undo function, no Undo button) |
-| A study session row | `.exam-session` (`data-today`, `data-done`) with an `.exam-session__done` toggle |
+| A row in a list (Today, Study, Tasks) | `.study-row` / `.task-row` / `.topic-row` inside `.study-list` or `.task-list`: white, 1px `--mochi-line` border |
+| A ⋯ options menu | `.menu` positioned under a `.quiz-icon-btn` |
+| A quiet bordered box | `.calm-panel` |
 | Pick one of a few big options | `<button role="radio" aria-checked className="kind-option">` inside a `role="radiogroup"` |
 | Multiple-choice question | `.quiz-card` with `.quiz-option` buttons (`data-state: correct / wrong / faded`) and `.quiz-option__letter` |
-| Flashcard | `<FlipCard>` from `features/review/components/StudyBits` (`.flashcard`), with `.flashcard-rate` ✗ / ✓ buttons |
+| Flashcard | `<FlipCard>` from `features/study/components/StudyBits` (`.flashcard`), with `.flashcard-rate` ✗ / ✓ buttons |
 | Hover colour on a row or icon button | `mochi-hover-fill`, `mochi-hover-text`, `mochi-hover-danger`, `mochi-hover-dim`, `mochi-hover-border` (set `--hover-border` inline) |
 
 Never style hover with `onMouseEnter`/`onMouseLeave`. Use the hover helpers or CSS.

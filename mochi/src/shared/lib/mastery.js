@@ -3,13 +3,6 @@
 
 const RECENT_ATTEMPTS = 8
 
-export const LEVELS = {
-  untested: { label: 'Not tested', color: 'var(--mochi-text-muted)', bg: 'var(--mochi-hover)' },
-  weak: { label: 'Weak', color: 'var(--mochi-danger)', bg: 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)' },
-  shaky: { label: 'Shaky', color: 'var(--mochi-warning)', bg: 'color-mix(in srgb, var(--mochi-warning) 13%, transparent)' },
-  strong: { label: 'Strong', color: 'var(--mochi-success)', bg: 'color-mix(in srgb, var(--mochi-success) 13%, transparent)' },
-}
-
 export const levelFor = (accuracy, attempts) => {
   if (!attempts) return 'untested'
   if (accuracy < 0.6) return 'weak'

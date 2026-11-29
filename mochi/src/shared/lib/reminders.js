@@ -36,7 +36,7 @@ export function upcomingReminders({ tasks = [], todaySessions = [], dueCards = 0
       at,
       title: task.title?.trim() || 'Task due',
       body: task.reminder === 0 ? 'Due today.' : `Due in ${fmtOffset(task.reminder)}.`,
-      url: '/todo',
+      url: '/tasks',
     })
   }
 
@@ -48,7 +48,7 @@ export function upcomingReminders({ tasks = [], todaySessions = [], dueCards = 0
       at,
       title: `Study for ${exam.title}`,
       body: `${studySet ? describeSession(session) : 'Review your notes'}, ${session.minutes} min at ${formatClock(session.start)}.`,
-      url: '/dashboard',
+      url: '/today',
     })
   }
 
@@ -65,7 +65,7 @@ export function upcomingReminders({ tasks = [], todaySessions = [], dueCards = 0
       at: today + DIGEST_HOUR * 60 * 60_000,
       title: 'Your study plan for today',
       body: `${parts.join(' and ')}.`,
-      url: '/dashboard',
+      url: '/today',
     })
   }
 

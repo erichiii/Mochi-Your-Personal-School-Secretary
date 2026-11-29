@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import useStore from '../store/useStore'
-import useExamPlans from '../../features/exams/useExamPlans'
+import useExamPlans from '../../features/study/useExamPlans'
 import { upcomingReminders } from '../../shared/lib/reminders'
 import { isDue } from '../../shared/lib/srs'
 

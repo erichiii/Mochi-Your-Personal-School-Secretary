@@ -2,7 +2,6 @@ import { create } from 'zustand'
 import { db } from '../../shared/lib/db'
 import { courseKey, nextCourseColor } from '../../shared/lib/courses'
 import { schedule as scheduleReview } from '../../shared/lib/srs'
-import { renamePositionKeys } from '../../shared/lib/studySets'
 
 const CELEBRATION_GIFS = [
   'chu.gif', 'dance.gif', 'eyy.gif', 'good.gif', 'happy.gif', 'hehe.gif',
@@ -75,13 +74,14 @@ const useStore = create((set, get) => ({
 
   // ── Sticky Notes (scratchpad widgets) ────────────────────
   stickyNotes: JSON.parse(localStorage.getItem('mochi_sticky_notes') || '[]'),
-  createStickyNote: () => {
+  // Text is optional (quick capture passes it); it's stored as HTML like the editor writes.
+  createStickyNote: (text = '') => {
     const COLORS = ['peach', 'mint', 'lavender', 'pink', 'sky']
     const existing = get().stickyNotes
     const color = COLORS[existing.length % COLORS.length]
     const note = {
       id: crypto.randomUUID(),
-      content: '',
+      content: text ? `<p>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>` : '',
       color,
       x: 80 + (existing.length % 5) * 24,
       y: 80 + (existing.length % 5) * 24,
@@ -116,6 +116,11 @@ const useStore = create((set, get) => ({
   // `undo` is optional; without it the toast is just a confirmation.
   showToast: (message, undo = null) => set({ toast: { id: crypto.randomUUID(), message, undo } }),
   dismissToast: () => set({ toast: null }),
+
+  // ── Settings (theme, name, reminders, backup, subjects) ───
+  settingsOpen: false,
+  openSettings: () => set({ settingsOpen: true }),
+  closeSettings: () => set({ settingsOpen: false }),
 
   // ── Quick capture (Ctrl/⌘ K) ──────────────────────────────
   captureOpen: false,
@@ -336,11 +341,6 @@ const useStore = create((set, get) => ({
     await get().loadReviewData()
     return id
   },
-  // Where the student dragged mind-map nodes. Not an edit, so the set's "updated" time stays put.
-  saveMindMapPositions: async (id, positions) => {
-    await db.studySets.update(id, { positions })
-    set({ studySets: get().studySets.map((s) => (s.id === id ? { ...s, positions } : s)) })
-  },
   updateStudySet: async (id, data) => {
     await db.studySets.update(id, { ...data, updatedAt: Date.now() })
     await get().loadStudySets()
@@ -356,7 +356,6 @@ const useStore = create((set, get) => ({
       }
       await db.studySets.update(setId, {
         topics: studySet.topics.map((t) => (t.name === from ? { ...t, name } : t)),
-        positions: renamePositionKeys(studySet.positions, from, name),
         updatedAt: Date.now(),
       })
       for (const table of [db.flashcards, db.quizQuestions, db.attempts]) {

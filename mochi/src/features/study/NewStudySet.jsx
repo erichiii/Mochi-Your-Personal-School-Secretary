@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, FileUp, Layers, ListChecks, Loader2, NotebookText, Sparkles, Upload, X } from 'lucide-react'
+import { ChevronLeft, FileUp, Layers, ListChecks, Loader2, NotebookText, Sparkles, Upload, X } from 'lucide-react'
 import useStore from '../../app/store/useStore'
 import { extractHtmlText, extractPdfText, readTextFile } from '../../shared/lib/files'
 import { aiAvailable, generateStudyOutline, generateTopicCards, generateTopicQuiz } from '../../shared/lib/gemini'
@@ -18,7 +18,7 @@ export default function NewStudySet() {
   const { subjects, notes, courses, loadSubjects, loadNotes, loadCourses, createStudySet } = useStore()
   const [kind, setKind] = useState(() => (searchParams.get('kind') === 'quiz' ? 'quiz' : 'cards'))
   const [source, setSource] = useState('notes') // 'notes' | 'files'
-  // Opened from a note ("Make a study set"): that notebook, with only that note ticked.
+  // Opened from a note ("Make a study deck" in the editor): that notebook, with only that note ticked.
   const [notebookId, setNotebookId] = useState(() => searchParams.get('notebook') ?? '')
   const [onlyNoteId, setOnlyNoteId] = useState(() => (searchParams.get('note') ? Number(searchParams.get('note')) : null))
   const [excludedNoteIds, setExcludedNoteIds] = useState(() => new Set())
@@ -116,7 +116,7 @@ export default function NewStudySet() {
         : { cards: await generateTopicCards(text, topicNames, counts.cards) }
       setStep(3)
       const id = await createStudySet({ title: title.trim() || outline.title, courseId: courseId ? Number(courseId) : null, sources: sources(), sourceText: text, topics: outline.topics, ...made })
-      navigate(`/review/${id}/${chosen.tab}`, { replace: true })
+      navigate(`/study/${id}/${chosen.tab}`, { replace: true })
     } catch (e) {
       setError(e.message)
       setStep(-1)
@@ -125,7 +125,7 @@ export default function NewStudySet() {
 
   const createEmpty = async () => {
     const id = await createStudySet({ title: title.trim() || 'Untitled set', courseId: courseId ? Number(courseId) : null, sources: ready ? sources() : [], sourceText: ready ? material() : '', topics: emptyTopics() })
-    navigate(`/review/${id}/${chosen.tab}`, { replace: true })
+    navigate(`/study/${id}/${chosen.tab}`, { replace: true })
   }
 
   const tab = (key, label, Icon) => (
@@ -138,14 +138,14 @@ export default function NewStudySet() {
 
   return (
     <main className="mochi-page">
-      <div className="mochi-page__inner max-w-2xl">
-        <Link to="/review" className="flex items-center gap-1.5 text-sm font-bold" style={{ color: 'var(--mochi-pink-dark)', textDecoration: 'none' }}><ArrowLeft size={16} /> Review</Link>
+      <div className="mochi-page__inner study-inner">
+        <Link to="/study" className="study-back"><ChevronLeft size={18} aria-hidden="true" /> Study</Link>
         <div>
-          <h1 className="mochi-page-title m-0 text-3xl">New study set</h1>
+          <h1 className="mochi-page-title m-0 text-3xl">New deck</h1>
           <p className="m-0 mt-1 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>{aiAvailable ? 'Mochi reads your material, finds the main topics, and makes it for you.' : 'Pick your material, then add your own cards or questions by topic.'}</p>
         </div>
 
-        <section className="mochi-panel flex flex-col gap-4 p-5" aria-labelledby="kind-title">
+        <section className="calm-panel flex flex-col gap-4 p-5" aria-labelledby="kind-title">
           <p id="kind-title" className="m-0 mochi-label">1 · What do you want to make?</p>
           <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-labelledby="kind-title">
             {Object.entries(KINDS).map(([key, k]) => (
@@ -158,7 +158,7 @@ export default function NewStudySet() {
           </div>
         </section>
 
-        <section className="mochi-panel flex flex-col gap-4 p-5">
+        <section className="calm-panel flex flex-col gap-4 p-5">
           <p className="m-0 mochi-label">2 · What’s it from?</p>
           <div className="flex gap-1 rounded-2xl p-1" role="tablist" style={{ background: 'var(--mochi-hover)' }}>
             {tab('notes', 'From my notes', NotebookText)}
@@ -207,7 +207,7 @@ export default function NewStudySet() {
           )}
         </section>
 
-        <section className="mochi-panel flex flex-col gap-3 p-5">
+        <section className="calm-panel flex flex-col gap-3 p-5">
           <p className="m-0 mochi-label">3 · Details</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Name (optional)
@@ -235,7 +235,7 @@ export default function NewStudySet() {
         {error && <p role="alert" className="m-0 rounded-xl px-4 py-2 text-sm font-semibold" style={{ background: 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)', color: 'var(--mochi-danger)' }}>{error}</p>}
 
         {busy ? (
-          <ol className="mochi-panel m-0 flex list-none flex-col gap-2 p-5" aria-live="polite">
+          <ol className="calm-panel m-0 flex list-none flex-col gap-2 p-5" aria-live="polite">
             {steps.map((label, i) => (
               <li key={label} className="flex items-center gap-2 text-sm font-semibold" style={{ color: i <= step ? 'var(--mochi-text)' : 'var(--mochi-text-muted)' }}>
                 {i < step ? '✓' : i === step ? <Loader2 size={14} className="animate-spin" /> : '·'} {label}

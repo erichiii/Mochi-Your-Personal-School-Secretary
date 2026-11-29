@@ -3,7 +3,7 @@
   "short_name": "Mochi",
   "description": "Notes, tasks, schedule, exams and review in one place. Your data stays on your device.",
   "id": "/",
-  "start_url": "/dashboard",
+  "start_url": "/today",
   "scope": "/",
   "display": "standalone",
   "background_color": "#fff4fb",
@@ -14,8 +14,8 @@
     { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Review", "url": "/review", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Exams", "url": "/exams", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "To-do", "url": "/todo", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Study", "url": "/study", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Today", "url": "/today", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Tasks", "url": "/tasks", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

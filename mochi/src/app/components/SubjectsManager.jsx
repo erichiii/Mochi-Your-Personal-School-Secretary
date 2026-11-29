@@ -37,7 +37,7 @@ export default function SubjectsManager({ onClose }) {
           <Shapes size={24} style={{ color: 'var(--mochi-pink-dark)', flexShrink: 0 }} />
           <div className="min-w-0 flex-1">
             <h2 id="subjects-title" className="mochi-page-title m-0 text-xl">Subjects</h2>
-            <p className="m-0 mt-1 text-xs" style={{ color: 'var(--mochi-text-soft)' }}>Made automatically from your classes and task categories. Link notebooks so study sets pick the right subject.</p>
+            <p className="m-0 mt-1 text-xs" style={{ color: 'var(--mochi-text-soft)' }}>Each subject is also a list in Tasks. They are made from your classes and lists automatically.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" style={{ color: 'var(--mochi-text-soft)' }}><X size={18} /></button>
         </div>
@@ -73,7 +73,7 @@ export default function SubjectsManager({ onClose }) {
                     <button type="button" onClick={() => setEditing({ id: course.id, name: course.name })} aria-label={`Rename ${course.name}`} title="Rename / color" className="p-1" style={{ color: 'var(--mochi-text-muted)' }}><Pencil size={14} /></button>
                     {courses.length > 1 && <button type="button" onClick={() => setMerging({ from: course, intoId: courses.find((c) => c.id !== course.id).id })} aria-label={`Merge ${course.name}`} title="Merge into another subject" className="p-1" style={{ color: 'var(--mochi-text-muted)' }}><GitMerge size={14} /></button>}
                     <button type="button" aria-label={`Delete ${course.name}`} title="Delete" className="p-1" style={{ color: 'var(--mochi-text-muted)' }}
-                      onClick={() => setConfirm({ title: `Delete "${course.name}"?`, message: 'Nothing else is deleted. Tasks lose this subject; notebooks, classes and study sets are just unlinked.', onConfirm: () => { setConfirm(null); run(() => deleteCourse(course.id)) } })}><Trash2 size={14} /></button>
+                      onClick={() => setConfirm({ title: `Delete "${course.name}"?`, message: 'Nothing else is deleted. Tasks lose this subject; notebooks, classes and decks are just unlinked.', onConfirm: () => { setConfirm(null); run(() => deleteCourse(course.id)) } })}><Trash2 size={14} /></button>
                   </div>
                 )}
 

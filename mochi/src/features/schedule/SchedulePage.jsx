@@ -6,8 +6,6 @@ import {
 import useStore from '../../app/store/useStore'
 import { generateSchedule } from '../../shared/lib/gemini'
 import ExportModal from './components/ExportModal'
-import mochiSchedule from '../../assets/mascots/mochi-schedule.png'
-import PageHeader from '../../shared/components/PageHeader'
 
 // ── Constants ──────────────────────────────────────────────────
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -76,6 +74,7 @@ function ColorPicker({ value, onChange }) {
 }
 
 // ── Main page ──────────────────────────────────────────────────
+// The weekly timetable, shown as the "Week" view on Today.
 export default function SchedulePage() {
   const {
     scheduleItems, loadSchedule,
@@ -85,8 +84,14 @@ export default function SchedulePage() {
     courses, loadCourses,
   } = useStore()
 
-  // Active section (null = "All")
-  const [activeSectionId, setActiveSectionId] = useState(null)
+  // The term being shown (null = all terms). Until one is picked here, it's your current term.
+  const [pickedSectionId, setActiveSectionId] = useState(undefined)
+  const activeSectionId = pickedSectionId !== undefined ? pickedSectionId : (scheduleSections.find((s) => s.isActive)?.id ?? null)
+  // Picking a term to look at also makes it your current term, which Today uses for "Classes today".
+  const chooseTerm = (id) => {
+    setActiveSectionId(id)
+    if (id != null) setActiveScheduleSection(id)
+  }
   const [showExport, setShowExport] = useState(false)
   const [showEditor, setShowEditor] = useState(false)
   const [showGenerator, setShowGenerator] = useState(false)
@@ -152,15 +157,18 @@ export default function SchedulePage() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [showGenerator, parsing])
 
-  // Default to the newest saved section when this page opens.
+  // With no current term yet, the newest one becomes current (no setup step needed).
   useEffect(() => {
     if (activeSectionId !== null || scheduleSections.length === 0) return undefined
     const newestSection = scheduleSections.reduce((newest, section) => (
       Number(section.createdAt ?? 0) > Number(newest.createdAt ?? 0) ? section : newest
     ))
-    const selectionTimer = window.setTimeout(() => setActiveSectionId(newestSection.id), 0)
+    const selectionTimer = window.setTimeout(() => {
+      setActiveSectionId(newestSection.id)
+      setActiveScheduleSection(newestSection.id)
+    }, 0)
     return () => window.clearTimeout(selectionTimer)
-  }, [activeSectionId, scheduleSections])
+  }, [activeSectionId, scheduleSections, setActiveScheduleSection])
 
   // ── Image handlers ─────────────────────────────────────────
   const processFile = (file) => {
@@ -419,7 +427,7 @@ export default function SchedulePage() {
                 style={isActive
                   ? { background: colors.bg, border: `1.5px solid ${colors.border}` }
                   : { background: 'transparent', border: '1.5px solid transparent' }}
-                onClick={() => setActiveSectionId(section.id)}
+                onClick={() => chooseTerm(section.id)}
               >
                 <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: colors.text }} />
                 <span className="flex-1 text-xs font-semibold truncate" style={{ color: isActive ? colors.text : 'var(--mochi-text)' }}>
@@ -594,43 +602,32 @@ export default function SchedulePage() {
         )}
 
         {/* Table header */}
-        <div className="schedule-page__header">
-          <PageHeader
-            title="Schedule"
-            mascot={mochiSchedule}
-            mascotAlt="Mochi reading a class schedule"
-            subtitle={(
-              <div className="schedule-page__section-row">
-                <p>{activeSection?.name || 'All sections'}</p>
-                <button type="button" onClick={() => setShowExport(true)} className="mochi-btn mochi-btn--secondary mochi-btn--sm">
-                  <Download size={14} aria-hidden="true" />Export
-                </button>
-                <button type="button" onClick={() => setShowEditor((value) => !value)} className="mochi-btn mochi-btn--secondary mochi-btn--sm" aria-pressed={showEditor}>
-                  <Pencil size={14} aria-hidden="true" />{showEditor ? 'Done' : 'Edit'}
-                </button>
-              </div>
-            )}
-            actions={(
-              <div className="schedule-page__section-menu">
-                <button type="button" className="mochi-btn mochi-btn--primary" onClick={() => setShowSectionMenu((value) => !value)} aria-expanded={showSectionMenu}>
-                  Your sections<ChevronDown size={18} aria-hidden="true" />
-                </button>
-                {showSectionMenu && (
-                  <div className="schedule-page__section-dropdown">
-                    {scheduleSections.map((section) => (
-                      <button key={section.id} type="button" className={section.id === activeSectionId ? 'is-active' : ''} onClick={() => { setActiveSectionId(section.id); setShowSectionMenu(false) }}>
-                        {section.name}
-                      </button>
-                    ))}
-                    <button type="button" className="schedule-page__add-section" onClick={() => { setShowSectionMenu(false); openGenerator() }}>
-                      <Plus size={16} aria-hidden="true" />Add new
+          <div className="week-toolbar">
+            <div className="schedule-page__section-menu">
+              <button type="button" className="mochi-btn mochi-btn--secondary mochi-btn--sm" onClick={() => setShowSectionMenu((value) => !value)} aria-expanded={showSectionMenu}>
+                {activeSection?.name || 'All terms'}<ChevronDown size={16} aria-hidden="true" />
+              </button>
+              {showSectionMenu && (
+                <div className="schedule-page__section-dropdown schedule-page__section-dropdown--left">
+                  {scheduleSections.map((section) => (
+                    <button key={section.id} type="button" className={section.id === activeSectionId ? 'is-active' : ''} onClick={() => { chooseTerm(section.id); setShowSectionMenu(false) }}>
+                      {section.name}
                     </button>
-                  </div>
-                )}
-              </div>
-            )}
-          />
-        </div>
+                  ))}
+                  <button type="button" className="schedule-page__add-section" onClick={() => { setShowSectionMenu(false); openGenerator() }}>
+                    <Plus size={16} aria-hidden="true" />New term
+                  </button>
+                </div>
+              )}
+            </div>
+            <span className="flex-1" />
+            <button type="button" onClick={() => setShowEditor((value) => !value)} className="mochi-btn mochi-btn--ghost mochi-btn--sm" aria-pressed={showEditor}>
+              <Pencil size={14} aria-hidden="true" />{showEditor ? 'Done' : 'Edit'}
+            </button>
+            <button type="button" onClick={() => setShowExport(true)} className="mochi-btn mochi-btn--ghost mochi-btn--sm">
+              <Download size={14} aria-hidden="true" />Export
+            </button>
+          </div>
 
         {/* Content */}
         <div className="schedule-page__canvas-wrap flex-1 overflow-auto">

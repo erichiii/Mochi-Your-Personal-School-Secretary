@@ -703,12 +703,12 @@ export default function EditorPane({ notebookId = null }) {
               Export to PDF
             </button>
             <Link
-              to={`/review/new?notebook=${findNotebookId(subjects, activeNote?.subjectId) ?? ''}&note=${activeNoteId}`}
+              to={`/study/new?notebook=${findNotebookId(subjects, activeNote?.subjectId) ?? ''}&note=${activeNoteId}`}
               className="notes-study-header__export"
               title="Make flashcards, a quiz and a mind map from this note"
             >
               <BookOpenCheck size={16} aria-hidden="true" />
-              Make a study set
+              Make a study deck
             </Link>
             <span className="flex items-center gap-1 text-[10px]" style={{ color: 'var(--mochi-text-muted)' }}>
               {saveStatus === 'saving' && <><Loader2 size={10} className="animate-spin" />Saving…</>}

@@ -49,7 +49,7 @@ export default function BackupModal({ onClose }) {
     try {
       await restoreBackup(pendingBackup.backup)
       // Reload so every page reads the restored data fresh.
-      window.location.assign('/dashboard')
+      window.location.assign('/today')
     } catch (e) {
       setBusy(false)
       setPendingBackup(null)
