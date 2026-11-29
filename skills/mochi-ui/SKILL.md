@@ -81,7 +81,8 @@ Full-bleed screens (Schedule board, the Notes editor) keep their own layout but 
 | Loading | `<LoadingMochi label="Opening your notes…" />` |
 | Small status pill ("Exam", "Next") | `<span className="mochi-badge">` |
 | Confirm a delete | `<ConfirmModal … />` (focuses Cancel; Escape closes) |
-| Delete without asking first | Delete, then `showUndo('Deleted "X"', restoreFn)` from the store; `UndoToast` shows it |
+| Delete without asking first | Delete, then `showToast('Deleted "X"', restoreFn)` from the store; `Toast` shows it with Undo |
+| Confirm something happened | `showToast('Added "X" to To-do')` (no undo function, no Undo button) |
 | A study session row | `.exam-session` (`data-today`, `data-done`) with an `.exam-session__done` toggle |
 | Hover colour on a row or icon button | `mochi-hover-fill`, `mochi-hover-text`, `mochi-hover-danger`, `mochi-hover-dim`, `mochi-hover-border` (set `--hover-border` inline) |
 

@@ -80,10 +80,28 @@ buttons, tabs and gutters.
       - Removed the duplicate Tiptap Underline extension (StarterKit already includes it; it caused console warnings) and its package.
       - Removed legacy deck state from the store.
 
-## Phase 4: Reach
+## Phase 4: Reach (done, except sync)
 
-- Phone layout: bottom tab bar, a review-first mobile view, safe-area insets.
-- PWA: install, offline cache, deadline and due-review notifications.
-- Quick capture (Ctrl/⌘ K) for tasks, notes and cards from anywhere.
-- Anki / Quizlet import and export.
-- Optional sync (Supabase plan) for multi-device use.
+- [x] **Phone layout (≤760px):**
+      - A bottom tab bar (Today, Review, +, To-do, More) replaces the sidebar; More holds Notes, Exams, Schedule and the extras.
+      - Safe-area insets, `100dvh` height, and the toast sits above the bar.
+- [x] **Installable app:**
+      - A manifest with Mochi icons, made from the pixel logo, plus app shortcuts. The Vite favicon is replaced.
+      - A small hand-written service worker (`public/sw.js`, no extra dependency). It caches every built file from the
+        build's `asset-manifest.json`, so the whole app works offline after the first visit.
+- [x] **Reminders (opt-in, a toggle in the sidebar and in More):**
+      - Task reminders, a reminder when each study session starts, and a 7 AM summary of the day's sessions and due cards.
+      - They used to fire only while the To-do page was open, and asked for permission without a click.
+      - Date-only deadlines now count as due at 8:00 AM.
+      - **Limit:** there's no server, so reminders fire only while Mochi is open (as a tab or an installed app).
+- [x] **Quick capture (Ctrl/⌘ K, or + on phones):**
+      - Type once, then add it to To-do (with Undo), start a note in your last notebook, or add a card as "front :: back" to your latest study set.
+      - It can also jump to any page.
+- [x] **Anki / Quizlet:**
+      - Import pasted text or a file (tab-separated, CSV and Anki's plain-text export, including its HTML) into a topic.
+      - Export a set as tab-separated text that both apps can import.
+- [x] **Tests:** Vitest, with 38 tests for the planner, reminders, card import/export and quick capture (`npm test`).
+- [ ] **Optional sync: not started, needs a decision.**
+      - It needs a hosted backend (the Supabase plan): an account, keys, and sign-in.
+      - It also sends data off the device, which changes the "private, on your device" promise.
+      - Decide whether that trade is worth it first. Until then, Backup & restore moves data between devices.

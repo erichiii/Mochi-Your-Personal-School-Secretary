@@ -768,10 +768,122 @@ input:not([type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--mochi-pink-mid) 42%, transparent);
 }
 
+/* dvh, not vh: on phones the browser's bars would otherwise hide the bottom of the app. */
 .mochi-app-shell {
-  min-height: 100dvh;
+  height: 100dvh;
   background-color: var(--mochi-cream);
 }
+
+.mochi-app-main { height: 100%; }
+
+.sidebar-kbd {
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.25);
+  font: inherit;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+/* ── Phone navigation: bottom tab bar + "More" sheet (≤760px only) ── */
+.mobile-nav { display: none; }
+
+@media (max-width: 760px) {
+  .mochi-sidebar { display: none !important; }
+
+  .mochi-app-main { padding-bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
+
+  .mobile-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    align-items: center;
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+    border-top: 2px solid var(--mochi-border);
+    background: var(--mochi-pink-mid);
+  }
+
+  .mochi-toast-region { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+
+.mobile-nav__tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-height: 3.25rem;
+  padding: 0.35rem 0;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--mochi-surface);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.mobile-nav__tab[aria-current="page"] { background: var(--mochi-cream); color: var(--mochi-pink-dark); }
+
+.mobile-nav__add {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 3px solid var(--mochi-surface);
+  border-radius: 999px;
+  background: var(--mochi-pink-dark);
+  color: var(--mochi-surface);
+  box-shadow: 0 6px 16px rgba(41, 33, 60, 0.25);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.mobile-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(41, 33, 60, 0.35);
+  overscroll-behavior: contain;
+}
+
+.mobile-sheet {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0.75rem calc(1rem + env(safe-area-inset-bottom));
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--mochi-surface);
+}
+
+.mobile-sheet__item {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--mochi-text);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mobile-sheet__item svg { color: var(--mochi-pink-dark); }
+.mobile-sheet__item:hover, .mobile-sheet__item[aria-current="page"] { background: var(--mochi-tint); }
+.mobile-sheet__divider { margin: 0.25rem 0.5rem; border: 0; border-top: 2px solid var(--mochi-tint); }
 
 .mochi-page-title {
   font-family: var(--font-display);
@@ -1057,6 +1169,72 @@ a.mochi-btn:active { transform: translate(1px, 1px); }
   font-size: 0.7rem;
   font-weight: var(--font-weight-bold);
   text-decoration: none;
+}
+
+/* ── Quick capture (Ctrl/⌘ K) ───────────────────────────────── */
+.capture-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: max(10vh, 1rem) 1rem 1rem;
+  background: rgba(41, 33, 60, 0.35);
+  overscroll-behavior: contain;
+}
+
+.capture {
+  display: flex;
+  flex-direction: column;
+  width: min(36rem, 100%);
+  max-height: 70vh;
+  overflow: hidden;
+  border: 2px solid var(--mochi-border);
+  border-radius: var(--radius-lg);
+  background: var(--mochi-surface);
+  box-shadow: 0 18px 48px rgba(41, 33, 60, 0.25);
+}
+
+.capture__input {
+  padding: 1rem 1.25rem;
+  border: 0;
+  border-bottom: 2px solid var(--mochi-tint);
+  background: transparent;
+  color: var(--mochi-text);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+.capture__input:focus { box-shadow: none !important; }
+.capture__input::placeholder { color: var(--mochi-text-muted); opacity: 1; }
+
+.capture__list {
+  margin: 0;
+  padding: 0.4rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.capture__option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.9rem;
+  color: var(--mochi-text);
+  cursor: pointer;
+}
+
+.capture__option svg { flex-shrink: 0; color: var(--mochi-pink-dark); }
+.capture__option[aria-selected="true"] { background: var(--mochi-tint); }
+
+.capture__footer {
+  margin: 0;
+  padding: 0.5rem 1.25rem 0.75rem;
+  color: var(--mochi-text-soft);
+  font-size: 0.75rem;
 }
 
 /* ── Toast (bottom of the screen, above everything) ─────────── */
@@ -1423,8 +1601,6 @@ a.mochi-btn:active { transform: translate(1px, 1px); }
 ::-webkit-scrollbar-thumb:hover { background: var(--mochi-pink-dark); }
 
 @media (max-width: 760px) {
-  .mochi-sidebar { width: 64px !important; }
-  .mochi-sidebar .mochi-wordmark, .mochi-sidebar .sidebar-label, .mochi-sidebar .sidebar-context { display: none; }
   .notes-search { flex: 1; min-width: 11rem; }
   .notes-notebook-row__count { display: none; }
   .notes-module-sidebar { width: 13rem; min-width: 13rem; }

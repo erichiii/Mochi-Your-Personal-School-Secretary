@@ -5,8 +5,8 @@ import useStore from '../store/useStore'
 
 const VISIBLE_MS = 6000
 
-// "Deleted 'Lab report' · Undo" at the bottom of the screen after something is removed.
-export default function UndoToast() {
+// Bottom-of-screen message: "Deleted 'Lab report'" with Undo, or a plain confirmation.
+export default function Toast() {
   const toast = useStore((s) => s.toast)
   const dismissToast = useStore((s) => s.dismissToast)
 
@@ -34,7 +34,7 @@ export default function UndoToast() {
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
             <span className="min-w-0 flex-1 truncate">{toast.message}</span>
-            <button type="button" onClick={undo} className="mochi-btn mochi-btn--secondary mochi-btn--sm">Undo</button>
+            {toast.undo && <button type="button" onClick={undo} className="mochi-btn mochi-btn--secondary mochi-btn--sm">Undo</button>}
             <button type="button" onClick={dismissToast} className="mochi-toast__close" aria-label="Dismiss">
               <X size={16} aria-hidden="true" />
             </button>

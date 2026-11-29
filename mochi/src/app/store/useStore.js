@@ -50,6 +50,19 @@ const useStore = create((set, get) => ({
     set({ theme: next })
   },
 
+  // ── Reminders (opt-in) ────────────────────────────────────
+  remindersOn: localStorage.getItem('mochi_reminders') === 'on',
+  // Asks for notification permission when turned on; throws a readable error if it can't.
+  setRemindersOn: async (on) => {
+    if (on) {
+      if (!('Notification' in window)) throw new Error('This browser can’t show notifications.')
+      const permission = await Notification.requestPermission()
+      if (permission !== 'granted') throw new Error('Notifications are blocked for Mochi. Allow them in your browser’s site settings, then try again.')
+    }
+    localStorage.setItem('mochi_reminders', on ? 'on' : 'off')
+    set({ remindersOn: on })
+  },
+
   // ── Profile ───────────────────────────────────────────────
   // What Mochi calls the student. Empty until they tell us.
   userName: localStorage.getItem('mochi_user_name') || '',
@@ -90,7 +103,7 @@ const useStore = create((set, get) => ({
     const next = before.filter((n) => n.id !== id)
     localStorage.setItem('mochi_sticky_notes', JSON.stringify(next))
     set({ stickyNotes: next })
-    if (removed) get().showUndo('Sticky note deleted', () => {
+    if (removed) get().showToast('Sticky note deleted', () => {
       const restored = [...get().stickyNotes, removed]
       localStorage.setItem('mochi_sticky_notes', JSON.stringify(restored))
       set({ stickyNotes: restored })
@@ -100,8 +113,14 @@ const useStore = create((set, get) => ({
   // ── Toast with Undo ───────────────────────────────────────
   // One at a time; a new toast replaces the old one (its undo is no longer offered).
   toast: null,
-  showUndo: (message, undo) => set({ toast: { id: crypto.randomUUID(), message, undo } }),
+  // `undo` is optional; without it the toast is just a confirmation.
+  showToast: (message, undo = null) => set({ toast: { id: crypto.randomUUID(), message, undo } }),
   dismissToast: () => set({ toast: null }),
+
+  // ── Quick capture (Ctrl/⌘ K) ──────────────────────────────
+  captureOpen: false,
+  openCapture: () => set({ captureOpen: true }),
+  closeCapture: () => set({ captureOpen: false }),
   pomodoro: JSON.parse(localStorage.getItem('mochi_pomodoro') || '{"taskId":null,"isRunning":false,"isBreak":false,"isLongBreak":false,"secondsLeft":1500,"sessionPomos":0,"focusMinutes":25}'),
   setPomodoro: (data) => {
     const next = { ...get().pomodoro, ...data }
@@ -420,9 +439,10 @@ const useStore = create((set, get) => ({
     const tasks = await db.tasks.orderBy('createdAt').reverse().toArray()
     set({ tasks })
   },
+  // Returns the new task's id.
   createTask: async (rawData) => {
     const data = await withTaskCourse(rawData)
-    await db.tasks.add({
+    const id = await db.tasks.add({
       title: '',
       category: '',
       courseId: null,
@@ -440,6 +460,12 @@ const useStore = create((set, get) => ({
     })
     await get().loadTasks()
     if (data.courseId != null) await get().loadCourses()
+    return id
+  },
+  // Removes a task with no Undo toast (for undoing something that was just added).
+  discardTask: async (id) => {
+    await db.tasks.delete(id)
+    await get().loadTasks()
   },
   updateTask: async (id, rawData) => {
     const data = await withTaskCourse(rawData)
@@ -462,7 +488,7 @@ const useStore = create((set, get) => ({
     const removed = await db.tasks.get(id)
     await db.tasks.delete(id)
     await get().loadTasks()
-    if (removed) get().showUndo(`Deleted "${removed.title?.trim() || 'Untitled task'}"`, async () => {
+    if (removed) get().showToast(`Deleted "${removed.title?.trim() || 'Untitled task'}"`, async () => {
       await db.tasks.put(removed)
       await get().loadTasks()
     })
@@ -498,7 +524,7 @@ const useStore = create((set, get) => ({
     const removed = await db.schedule.get(id)
     await db.schedule.delete(id)
     await get().loadSchedule()
-    if (removed) get().showUndo(`Removed ${removed.subject?.trim() || 'class'}`, async () => {
+    if (removed) get().showToast(`Removed ${removed.subject?.trim() || 'class'}`, async () => {
       await db.schedule.put(removed)
       await get().loadSchedule()
     })

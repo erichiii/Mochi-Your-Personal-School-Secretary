@@ -47,10 +47,12 @@ export default function useExamPlans() {
       })
   }, [tasks, studySets, attempts, scheduleItems, scheduleSections, today])
 
-  const todayKey = dayKey(today)
-  const todaySessions = plans.flatMap((plan) => plan.sessions
-    .filter((s) => s.key === todayKey)
-    .map((session) => ({ ...plan, session })))
+  const todaySessions = useMemo(() => {
+    const todayKey = dayKey(today)
+    return plans.flatMap((plan) => plan.sessions
+      .filter((s) => s.key === todayKey)
+      .map((session) => ({ ...plan, session })))
+  }, [plans, today])
 
   return { loaded, plans, todaySessions, today }
 }

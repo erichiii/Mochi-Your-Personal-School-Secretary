@@ -5,7 +5,10 @@ import Sidebar from './components/Sidebar'
 import useStore from './store/useStore'
 import PomodoroTimer from '../features/todo/components/PomodoroTimer'
 import TaskCelebration from './components/TaskCelebration'
-import UndoToast from './components/UndoToast'
+import Toast from './components/Toast'
+import QuickCapture from './components/QuickCapture'
+import Reminders from './components/Reminders'
+import MobileNav from './components/MobileNav'
 import LoadingMochi from '../shared/components/LoadingMochi'
 
 // Each page loads on first visit, so the editor, PDF reader and AI code stay out of the first download.
@@ -48,13 +51,15 @@ export default function App() {
         {hasStickyNotes && <Suspense fallback={null}><StickyNotesLayer /></Suspense>}
         <PomodoroTimer />
         <TaskCelebration />
-        <UndoToast />
+        <Toast />
+        <QuickCapture />
+        <Reminders />
         <div
-          className="mochi-app-shell flex h-screen overflow-hidden"
+          className="mochi-app-shell flex overflow-hidden"
           style={{ background: 'var(--mochi-cream)' }}
         >
           <Sidebar />
-          <div className="flex-1 min-w-0 overflow-hidden" style={{ height: '100vh' }}>
+          <div className="mochi-app-main flex-1 min-w-0 overflow-hidden">
             <Suspense fallback={<LoadingMochi />}>
               <SectionFade>
                 <Routes>
@@ -74,6 +79,7 @@ export default function App() {
               </SectionFade>
             </Suspense>
           </div>
+          <MobileNav />
         </div>
       </BrowserRouter>
     </MotionConfig>

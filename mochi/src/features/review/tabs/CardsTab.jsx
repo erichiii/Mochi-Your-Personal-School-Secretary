@@ -7,6 +7,7 @@ import ConfirmModal from '../../../shared/components/ConfirmModal'
 import { aiAvailable, generateTopicCards } from '../../../shared/lib/gemini'
 import { isDue } from '../../../shared/lib/srs'
 import { FlipCard, LevelBadge } from '../components/StudyBits'
+import CardTransfer from '../components/CardTransfer'
 
 export default function CardsTab({ setId, data }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -237,6 +238,7 @@ function ManageCards({ setId, data, topic }) {
       )}
       {genState.error && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: 'var(--mochi-danger)' }}>{genState.error}</p>}
       {genState.added > 0 && <p role="status" className="m-0 text-sm font-semibold" style={{ color: 'var(--mochi-success)' }}>Added {genState.added} cards.</p>}
+      {!draft && <CardTransfer setId={setId} data={data} topic={topic} />}
 
       <ul className="m-0 flex list-none flex-col gap-2 p-0">
         {cards.map((c) => (

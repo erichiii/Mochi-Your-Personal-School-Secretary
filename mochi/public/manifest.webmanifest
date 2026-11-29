@@ -1,0 +1,21 @@
+{
+  "name": "Mochi, your school secretary",
+  "short_name": "Mochi",
+  "description": "Notes, tasks, schedule, exams and review in one place. Your data stays on your device.",
+  "id": "/",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fff4fb",
+  "theme_color": "#f768a0",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Review", "url": "/review", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Exams", "url": "/exams", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "To-do", "url": "/todo", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

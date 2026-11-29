@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { BookOpenCheck, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, DatabaseBackup, GraduationCap, House, Moon, NotebookText, StickyNote, Sun } from 'lucide-react'
+import { Bell, BellOff, BookOpenCheck, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, DatabaseBackup, GraduationCap, House, Moon, NotebookText, Plus, StickyNote, Sun } from 'lucide-react'
 import useStore from '../store/useStore'
 import mochiLogo from '../../assets/mascots/mochi-logo.png'
 import { readLastWorkspacePath } from '../../features/notes/notesPaths'
 import BackupModal from './BackupModal'
+import useRemindersToggle from './useRemindersToggle'
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', Icon: House },
@@ -21,6 +24,8 @@ export default function Sidebar() {
   const theme = useStore((s) => s.theme)
   const toggleTheme = useStore((s) => s.toggleTheme)
   const createStickyNote = useStore((s) => s.createStickyNote)
+  const openCapture = useStore((s) => s.openCapture)
+  const { remindersOn, toggle: toggleReminders } = useRemindersToggle()
   const { pathname } = useLocation()
   const isSectionActive = (to) => pathname === to || pathname.startsWith(`${to}/`)
   // Notes reopens the notebook you were last in; "Back to notes" clears it.
@@ -76,6 +81,11 @@ export default function Sidebar() {
       </nav>
 
       <div className="flex flex-col gap-2 px-3 pb-6 pt-4 flex-shrink-0" style={{ borderTop: '2px solid rgba(255, 255, 255, 0.62)' }}>
+        <button onClick={openCapture} title="Quick add (Ctrl K)" className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
+          <Plus size={24} strokeWidth={2.3} className="flex-shrink-0" />
+          {!collapsed && <span className="sidebar-label flex-1 text-left">Quick add</span>}
+          {!collapsed && <kbd className="sidebar-kbd">{isMac ? '⌘' : 'Ctrl'}&nbsp;K</kbd>}
+        </button>
         <button onClick={createStickyNote} title="New sticky note" className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
           <StickyNote size={24} strokeWidth={2.3} className="flex-shrink-0" />
           {!collapsed && <span className="sidebar-label">Sticky Note</span>}
@@ -83,6 +93,10 @@ export default function Sidebar() {
         <button onClick={() => setBackupOpen(true)} title="Backup & restore" className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
           <DatabaseBackup size={24} strokeWidth={2.3} className="flex-shrink-0" />
           {!collapsed && <span className="sidebar-label">Backup</span>}
+        </button>
+        <button onClick={toggleReminders} title={remindersOn ? 'Turn reminders off' : 'Remind me about tasks and study sessions'} aria-pressed={remindersOn} className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
+          {remindersOn ? <Bell size={24} strokeWidth={2.3} /> : <BellOff size={24} strokeWidth={2.3} />}
+          {!collapsed && <span className="sidebar-label">{remindersOn ? 'Reminders on' : 'Reminders off'}</span>}
         </button>
         <button onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
           {theme === 'dark' ? <Sun size={24} strokeWidth={2.3} /> : <Moon size={24} strokeWidth={2.3} />}

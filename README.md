@@ -82,7 +82,11 @@ npm run dev
 npm run build
 npm run preview
 npm run lint
+npm test
 ```
+
+To try offline mode and installing the app, use `npm run build` then `npm run preview`. The
+service worker only runs in production builds.
 
 ## AI Features
 
