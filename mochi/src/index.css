@@ -1018,6 +1018,87 @@ a.mochi-btn:active { transform: translate(1px, 1px); }
 .mochi-field::placeholder { color: var(--mochi-text-muted); opacity: 1; }
 .mochi-field:disabled { opacity: 0.6; cursor: not-allowed; }
 
+/* ── Exam study sessions (Exams page and dashboard) ─────────── */
+.exam-session {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem 0.65rem 1rem;
+  border: 2px solid var(--mochi-tint);
+  border-radius: 1rem;
+  background: var(--mochi-tint);
+}
+
+.exam-session[data-today] { border-color: var(--mochi-pink-mid); background: var(--mochi-surface); }
+.exam-session[data-done] p { color: var(--mochi-text-muted) !important; text-decoration: line-through; }
+
+.exam-session__done {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 2px solid var(--mochi-pink-mid);
+  border-radius: 999px;
+  background: var(--mochi-surface);
+  color: transparent;
+  cursor: pointer;
+}
+
+.exam-session__done:hover { color: var(--mochi-pink-mid); }
+.exam-session__done[aria-pressed="true"] { border-color: var(--mochi-success); background: var(--mochi-success); color: var(--mochi-surface); }
+
+.mochi-badge {
+  flex-shrink: 0;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--mochi-pink-dark);
+  color: var(--mochi-surface);
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+/* ── Toast (bottom of the screen, above everything) ─────────── */
+.mochi-toast-region {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  z-index: 120;
+  width: min(26rem, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.mochi-toast {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.65rem 0.65rem 1rem;
+  border: 2px solid var(--mochi-border);
+  border-radius: 999px;
+  background: var(--mochi-surface);
+  color: var(--mochi-text);
+  font-size: 0.9rem;
+  font-weight: var(--font-weight-semibold);
+  box-shadow: 0 10px 28px rgba(41, 33, 60, 0.18);
+  pointer-events: auto;
+}
+
+.mochi-toast__close {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mochi-text-soft);
+  cursor: pointer;
+}
+
+.mochi-toast__close:hover { background: var(--mochi-hover); }
+
 /* ── Hover helpers: replace JS onMouseEnter/onMouseLeave styling.
    !important because these rows often set their resting colours inline. */
 .mochi-hover-fill:not(:disabled):hover { background: var(--mochi-hover) !important; }
@@ -1147,7 +1228,7 @@ a.mochi-btn:active { transform: translate(1px, 1px); }
 .notes-study-header__title::placeholder { color: var(--mochi-text); opacity: 1; }
 .notes-study-header__export { display: inline-flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; border: 2px solid var(--mochi-border); border-radius: 999px; padding: 0.65rem 1rem; background: var(--mochi-surface); color: var(--mochi-pink-dark); font-size: 0.95rem; font-weight: 700; }
 .notes-study-header__export:hover { background: var(--mochi-hover); }
-.notes-study-header__meta { position: absolute; top: 1.25rem; right: 2rem; display: flex; align-items: center; }
+.notes-study-header__meta { position: absolute; top: 1.25rem; right: 2rem; display: flex; align-items: center; gap: 0.5rem; }
 .notes-study-header__meta > span { display: none; }
 .notes-study-header__save-status { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--mochi-text-muted); font-size: 0.72rem; font-weight: 600; }
 .notes-study-tabs { display: flex; align-items: center; gap: 0.25rem; margin-top: 1.1rem; overflow-x: auto; scrollbar-width: thin; }

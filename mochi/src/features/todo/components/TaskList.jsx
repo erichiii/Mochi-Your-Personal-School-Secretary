@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Bell, Calendar, Check, Pencil, Plus, Tag, Timer, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { computePriority, getPriorityBreakdown, priorityMeta } from '../../../shared/utils/priority'
 import useStore from '../../../app/store/useStore'
@@ -186,8 +187,9 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
               className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center transition"
               style={{ border: `1.5px solid ${meta.text}`, background: task.isDone ? meta.bg : 'transparent', color: meta.text }}
               title={task.isDone ? 'Mark incomplete' : 'Mark complete'}
+              aria-label={`${task.isDone ? 'Mark incomplete' : 'Mark complete'}: ${task.title || 'task'}`}
             >
-              {task.isDone && <Check size={10} />}
+              {task.isDone && <Check size={10} aria-hidden="true" />}
             </button>
             <input
               value={title}
@@ -202,6 +204,9 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
                 textDecoration: task.isDone ? 'line-through' : 'none',
               }}
             />
+            {task.isExam && !task.isDone && (
+              <Link to="/exams" className="mochi-badge" title="See this exam's study plan">Exam</Link>
+            )}
           </div>
         </td>
 

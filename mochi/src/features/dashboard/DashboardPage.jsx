@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, BookOpen, BookOpenCheck, CalendarDays, CheckCircle2, Circle, Clock3, FileText, Plus } from 'lucide-react'
+import { ArrowRight, BookOpen, BookOpenCheck, CalendarDays, Check, CheckCircle2, Circle, Clock3, FileText, GraduationCap, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import useStore from '../../app/store/useStore'
 import { findNotebookId, notesPath } from '../notes/notesPaths'
 import { summarizeStudySets } from '../review/reviewSummary'
+import useExamPlans from '../exams/useExamPlans'
+import { DAY_NAMES, describeSession, formatClock, parseTimeRange, sessionLink } from '../../shared/lib/studyPlanner'
 import mochiDashboard from '../../assets/mascots/mochi-dashboard.png'
-
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 const getGreeting = (date) => {
   const hour = date.getHours()
@@ -24,14 +24,7 @@ const endOfWeek = (date) => {
   return end.getTime()
 }
 
-const timeScore = (time = '') => {
-  const match = time.match(/(\d+)(?::(\d+))?\s*(AM|PM)/i)
-  if (!match) return Number.MAX_SAFE_INTEGER
-  let hour = Number(match[1])
-  if (match[3].toUpperCase() === 'PM' && hour !== 12) hour += 12
-  if (match[3].toUpperCase() === 'AM' && hour === 12) hour = 0
-  return hour * 60 + Number(match[2] || 0)
-}
+const timeScore = (time) => parseTimeRange(time)?.start ?? Number.MAX_SAFE_INTEGER
 
 const dueLabel = (deadline) => {
   if (!deadline) return 'No due date'
@@ -102,6 +95,43 @@ function Greeting({ greeting }) {
 }
 
 // One line that links the dashboard to Review: what's due and the weakest topic.
+// Today's sessions from exam study plans, with Start and Done right here.
+function TodaySessions({ items }) {
+  const toggleStudySession = useStore((s) => s.toggleStudySession)
+  return (
+    <section className="mochi-panel flex flex-col gap-3 p-5 sm:p-6" aria-labelledby="sessions-today-title">
+      <div className="flex flex-wrap items-center gap-3">
+        <GraduationCap size={30} aria-hidden="true" style={{ color: 'var(--mochi-pink-dark)', flexShrink: 0 }} />
+        <h2 id="sessions-today-title" className="mochi-page-title m-0 flex-1 text-xl sm:text-2xl">Study sessions today</h2>
+        <Link to="/exams" className="mochi-btn mochi-btn--ghost mochi-btn--sm">All exams</Link>
+      </div>
+      <ol className="m-0 flex list-none flex-col gap-2 p-0">
+        {items.map(({ exam, studySet, session }) => (
+          <li key={`${exam.id}-${session.key}`} className="exam-session" data-today data-done={session.done || undefined}>
+            <div className="min-w-0 flex-1">
+              <p className="m-0 truncate text-sm font-bold">{exam.title}: {studySet ? describeSession(session) : 'Review your notes'}</p>
+              <p className="m-0 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>
+                {session.start == null ? 'Any time' : formatClock(session.start)}, {session.minutes} min
+              </p>
+            </div>
+            {studySet && !session.done && <Link to={sessionLink(studySet.id, session)} className="mochi-btn mochi-btn--primary mochi-btn--sm">Start</Link>}
+            <button
+              type="button"
+              className="exam-session__done"
+              title={session.done ? 'Mark not done' : 'Mark done'}
+              aria-pressed={session.done}
+              aria-label={`${session.done ? 'Mark not done' : 'Mark done'}: ${exam.title} session`}
+              onClick={() => toggleStudySession(exam.id, session.key)}
+            >
+              <Check size={16} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
 function StudyToday({ summary }) {
   const { rows, totalDue, weakest } = summary
   const mostDue = rows.reduce((best, r) => (r.due > (best?.due ?? 0) ? r : best), null)
@@ -189,6 +219,16 @@ export default function DashboardPage() {
   const todayClasses = useMemo(() => scheduleItems
     .filter((item) => activeScheduleSection && item.sectionId === activeScheduleSection.id && item.day === todayName)
     .sort((a, b) => timeScore(a.time) - timeScore(b.time)), [scheduleItems, activeScheduleSection, todayName])
+
+  // The class happening now, or the next one later today.
+  const nowMinutes = now.getHours() * 60 + now.getMinutes()
+  const currentClass = todayClasses.find((item) => {
+    const range = parseTimeRange(item.time)
+    return range && range.end > nowMinutes
+  })
+  const currentClassLabel = currentClass && parseTimeRange(currentClass.time).start <= nowMinutes ? 'Now' : 'Next'
+
+  const { todaySessions } = useExamPlans()
 
   const recentNotes = useMemo(() => [...notes]
     .sort((a, b) => (b.updatedAt ?? b.createdAt ?? 0) - (a.updatedAt ?? a.createdAt ?? 0))
@@ -294,6 +334,7 @@ export default function DashboardPage() {
                 <Link key={item.id} to="/schedule" className="group flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: 'var(--mochi-pink)', border: '2px solid var(--mochi-border)', color: 'inherit', textDecoration: 'none' }}>
                   <span className="min-w-[88px] text-xs font-bold sm:min-w-[108px]" style={{ color: 'var(--mochi-pink-dark)' }}>{item.time || 'Time TBA'}</span>
                   <span className="min-w-0 flex-1 text-sm font-bold">{item.subject || 'Class'}</span>
+                  {item === currentClass && <span className="mochi-badge">{currentClassLabel}</span>}
                   <ArrowRight size={20} className="transition-transform group-hover:translate-x-1" style={{ color: 'var(--mochi-pink-dark)', flexShrink: 0 }} />
                 </Link>
               )) : (
@@ -307,6 +348,7 @@ export default function DashboardPage() {
           </section>
         </section>
 
+        {todaySessions.length > 0 && <TodaySessions items={todaySessions} />}
         <StudyToday summary={studySummary} />
 
         <section className="grid gap-7 xl:grid-cols-2">

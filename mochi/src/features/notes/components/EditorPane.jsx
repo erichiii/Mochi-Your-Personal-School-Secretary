@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Extension } from '@tiptap/core'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import UnderlineExt from '@tiptap/extension-underline'
 import Placeholder from '@tiptap/extension-placeholder'
 import CodeBlock from '@tiptap/extension-code-block'
 import Image from '@tiptap/extension-image'
@@ -11,11 +10,12 @@ import TaskItem from '@tiptap/extension-task-item'
 import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
 import Highlight from '@tiptap/extension-highlight'
 import { TextStyle } from '@tiptap/extension-text-style'
-import { BookOpen, Brain, ClipboardCheck, FilePenLine, FileText, Link2, Plus, Download, Sparkles, Upload, Loader2, Check, CheckCheck, AlertCircle, MoreVertical, X } from 'lucide-react'
+import { BookOpen, BookOpenCheck, Brain, ClipboardCheck, FilePenLine, FileText, Link2, Plus, Download, Sparkles, Upload, Loader2, Check, CheckCheck, AlertCircle, MoreVertical, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import useStore from '../../../app/store/useStore'
 import EditorToolbar from './EditorToolbar'
+import { findNotebookId } from '../notesPaths'
 import ResourcesPanel from './ResourcesPanel'
-import AIPanel from './AIPanel'
 import { extractPdfText } from '../../../shared/lib/files'
 import { parseMarkdownWithMath } from '../../../shared/lib/markdown'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
@@ -97,8 +97,6 @@ export default function EditorPane({ notebookId = null }) {
   const activeNote = notes.find((n) => n.id === activeNoteId) ?? null
 
   const [title, setTitle] = useState('')
-  // Nothing opens the AI panel yet (it was never wired to a button). Reconnect it when flashcards are revisited.
-  const aiOpen = false
   const [studyTab, setStudyTab] = useState('notes')
   const [noteMode, setNoteMode] = useState('long')
   const [addTabOpen, setAddTabOpen] = useState(false)
@@ -142,7 +140,6 @@ export default function EditorPane({ notebookId = null }) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ codeBlock: false }),
-      UnderlineExt,
       Placeholder.configure({ placeholder: 'Start writing your note... ✍️' }),
       CodeBlock,
       Image.configure({ inline: false, allowBase64: true }),
@@ -387,16 +384,6 @@ export default function EditorPane({ notebookId = null }) {
       setPrepareError(error.message || "Couldn't add the selected materials. Please try again.")
     }
     event.target.value = ''
-  }
-
-  const persistNoteGeneration = async ({ short, long }) => {
-    if (!activeNote || !activeNoteId) return
-    const noteVariants = { ...(activeNoteRef.current?.noteVariants ?? activeNote.noteVariants ?? {}), short, long }
-    const nextNote = { ...(activeNoteRef.current ?? activeNote), content: long, noteVariants }
-    activeNoteRef.current = nextNote
-    activeNoteModeRef.current = 'long'
-    setNoteMode('long')
-    await updateNote(activeNoteId, { content: long, noteVariants })
   }
 
   const moduleSubjectId = notebookId ?? activeSubjectFilter ?? null
@@ -715,6 +702,14 @@ export default function EditorPane({ notebookId = null }) {
               <Download size={16} />
               Export to PDF
             </button>
+            <Link
+              to={`/review/new?notebook=${findNotebookId(subjects, activeNote?.subjectId) ?? ''}&note=${activeNoteId}`}
+              className="notes-study-header__export"
+              title="Make flashcards, a quiz and a mind map from this note"
+            >
+              <BookOpenCheck size={16} aria-hidden="true" />
+              Make a study set
+            </Link>
             <span className="flex items-center gap-1 text-[10px]" style={{ color: 'var(--mochi-text-muted)' }}>
               {saveStatus === 'saving' && <><Loader2 size={10} className="animate-spin" />Saving…</>}
               {saveStatus === 'saved' && <><CheckCheck size={10} style={{ color: 'var(--mochi-mint-dark)' }} /><span style={{ color: 'var(--mochi-mint-dark)' }}>Saved</span></>}
@@ -795,16 +790,6 @@ export default function EditorPane({ notebookId = null }) {
           <div className="flex-1 flex items-center justify-center"><div className="text-center"><FileText size={48} className="mx-auto mb-4" style={{ color: 'var(--mochi-border)' }} /><p className="text-base font-semibold" style={{ color: 'var(--mochi-text-soft)' }}>Select a note to open it</p></div></div>
         )}
 
-        {/* AI panel — remounts when the study tab changes so it opens in the matching mode */}
-        {showEditor && aiOpen && (
-          <AIPanel
-            editor={editor}
-            key={studyTab}
-            noteId={activeNoteId}
-            onNotesGenerated={persistNoteGeneration}
-            initialMode={studyTab === 'reviewer' ? 'reviewer' : studyTab === 'primer' ? 'primer' : 'general'}
-          />
-        )}
         {showEditor && prepareError && !isPreparing && (
           <div className="notes-module-preparing notes-module-preparing--error" role="alert">
             <div><strong>Couldn't prepare this {studyTab}.</strong><span>{prepareError}</span></div>

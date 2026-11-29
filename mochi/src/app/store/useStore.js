@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { db } from '../../shared/lib/db'
 import { courseKey, nextCourseColor } from '../../shared/lib/courses'
 import { schedule as scheduleReview } from '../../shared/lib/srs'
+import { renamePositionKeys } from '../../shared/lib/studySets'
 
 const CELEBRATION_GIFS = [
   'chu.gif', 'dance.gif', 'eyy.gif', 'good.gif', 'happy.gif', 'hehe.gif',
@@ -84,10 +85,23 @@ const useStore = create((set, get) => ({
     set({ stickyNotes: next })
   },
   deleteStickyNote: (id) => {
-    const next = get().stickyNotes.filter((n) => n.id !== id)
+    const before = get().stickyNotes
+    const removed = before.find((n) => n.id === id)
+    const next = before.filter((n) => n.id !== id)
     localStorage.setItem('mochi_sticky_notes', JSON.stringify(next))
     set({ stickyNotes: next })
+    if (removed) get().showUndo('Sticky note deleted', () => {
+      const restored = [...get().stickyNotes, removed]
+      localStorage.setItem('mochi_sticky_notes', JSON.stringify(restored))
+      set({ stickyNotes: restored })
+    })
   },
+
+  // ── Toast with Undo ───────────────────────────────────────
+  // One at a time; a new toast replaces the old one (its undo is no longer offered).
+  toast: null,
+  showUndo: (message, undo) => set({ toast: { id: crypto.randomUUID(), message, undo } }),
+  dismissToast: () => set({ toast: null }),
   pomodoro: JSON.parse(localStorage.getItem('mochi_pomodoro') || '{"taskId":null,"isRunning":false,"isBreak":false,"isLongBreak":false,"secondsLeft":1500,"sessionPomos":0,"focusMinutes":25}'),
   setPomodoro: (data) => {
     const next = { ...get().pomodoro, ...data }
@@ -161,7 +175,6 @@ const useStore = create((set, get) => ({
     await db.decks.where('subjectId').equals(id).modify({ subjectId: null })
     await db.subjects.delete(id)
     await get().loadSubjects()
-    await get().loadDecks()
   },
 
   // ── Subjects (courses) ────────────────────────────────────
@@ -212,7 +225,7 @@ const useStore = create((set, get) => ({
       await db.studyPlan.where('courseId').equals(fromId).modify({ courseId: intoId })
       await db.courses.delete(fromId)
     })
-    await Promise.all([get().loadCourses(), get().loadTasks(), get().loadSchedule(), get().loadSubjects(), get().loadDecks(), get().loadStudyPlans(), get().loadStudySets()])
+    await Promise.all([get().loadCourses(), get().loadTasks(), get().loadSchedule(), get().loadSubjects(), get().loadStudyPlans(), get().loadStudySets()])
   },
   // Unlinks everything. Tasks lose their subject; classes keep their name as plain text.
   deleteCourse: async (id) => {
@@ -225,7 +238,7 @@ const useStore = create((set, get) => ({
       await db.studyPlan.where('courseId').equals(id).modify({ courseId: null })
       await db.courses.delete(id)
     })
-    await Promise.all([get().loadCourses(), get().loadTasks(), get().loadSchedule(), get().loadSubjects(), get().loadDecks(), get().loadStudyPlans(), get().loadStudySets()])
+    await Promise.all([get().loadCourses(), get().loadTasks(), get().loadSchedule(), get().loadSubjects(), get().loadStudyPlans(), get().loadStudySets()])
   },
   setNotebookCourse: async (notebookId, courseId) => {
     await db.subjects.update(notebookId, { courseId: courseId ?? null })
@@ -279,23 +292,6 @@ const useStore = create((set, get) => ({
   },
   setActiveNote: (id) => set({ activeNoteId: id }),
 
-  // ── Deck Groups (legacy) ──────────────────────────────────
-  // Decks are now organised by Subject. Old deck groups are only read, as a fallback heading
-  // for decks that have no subject.
-  deckGroups: [],
-  loadDeckGroups: async () => {
-    const deckGroups = await db.deckGroups.orderBy('createdAt').toArray()
-    set({ deckGroups })
-  },
-
-  // ── Decks (legacy, read-only) ─────────────────────────────
-  // Decks became study sets in v10. Kept so old data and the Notes AI panel still load.
-  decks: [],
-  loadDecks: async () => {
-    const decks = await db.decks.orderBy('createdAt').toArray()
-    set({ decks })
-  },
-
   // ── Study sets (Review tab) ───────────────────────────────
   studySets: [],
   quizQuestions: [],
@@ -321,6 +317,11 @@ const useStore = create((set, get) => ({
     await get().loadReviewData()
     return id
   },
+  // Where the student dragged mind-map nodes. Not an edit, so the set's "updated" time stays put.
+  saveMindMapPositions: async (id, positions) => {
+    await db.studySets.update(id, { positions })
+    set({ studySets: get().studySets.map((s) => (s.id === id ? { ...s, positions } : s)) })
+  },
   updateStudySet: async (id, data) => {
     await db.studySets.update(id, { ...data, updatedAt: Date.now() })
     await get().loadStudySets()
@@ -334,7 +335,11 @@ const useStore = create((set, get) => ({
       if (studySet.topics.some((t) => t.name.toLowerCase() === name.toLowerCase() && t.name !== from)) {
         throw new Error('There is already a topic called "' + name + '".')
       }
-      await db.studySets.update(setId, { topics: studySet.topics.map((t) => (t.name === from ? { ...t, name } : t)), updatedAt: Date.now() })
+      await db.studySets.update(setId, {
+        topics: studySet.topics.map((t) => (t.name === from ? { ...t, name } : t)),
+        positions: renamePositionKeys(studySet.positions, from, name),
+        updatedAt: Date.now(),
+      })
       for (const table of [db.flashcards, db.quizQuestions, db.attempts]) {
         await table.where('setId').equals(setId).and((row) => row.topic === from).modify({ topic: name })
       }
@@ -398,10 +403,6 @@ const useStore = create((set, get) => ({
     const flashcards = await db.flashcards.orderBy('createdAt').toArray()
     set({ flashcards })
   },
-  createFlashcard: async (data) => {
-    await db.flashcards.add({ deckId: null, noteId: null, subjectId: null, dueAt: null, ...data, createdAt: Date.now() })
-    await get().loadFlashcards()
-  },
   updateFlashcard: async (id, data) => {
     await db.flashcards.update(id, data)
     await get().loadFlashcards()
@@ -458,7 +459,22 @@ const useStore = create((set, get) => ({
     }
   },
   deleteTask: async (id) => {
+    const removed = await db.tasks.get(id)
     await db.tasks.delete(id)
+    await get().loadTasks()
+    if (removed) get().showUndo(`Deleted "${removed.title?.trim() || 'Untitled task'}"`, async () => {
+      await db.tasks.put(removed)
+      await get().loadTasks()
+    })
+  },
+  // Ticks a study session (by its day key) on or off for an exam task.
+  toggleStudySession: async (taskId, key) => {
+    const task = await db.tasks.get(taskId)
+    if (!task) return
+    const done = new Set(task.studyDone ?? [])
+    if (done.has(key)) done.delete(key)
+    else done.add(key)
+    await db.tasks.update(taskId, { studyDone: [...done] })
     await get().loadTasks()
   },
 
@@ -479,8 +495,13 @@ const useStore = create((set, get) => ({
     await get().loadCourses()
   },
   deleteScheduleItem: async (id) => {
+    const removed = await db.schedule.get(id)
     await db.schedule.delete(id)
     await get().loadSchedule()
+    if (removed) get().showUndo(`Removed ${removed.subject?.trim() || 'class'}`, async () => {
+      await db.schedule.put(removed)
+      await get().loadSchedule()
+    })
   },
 
   // ── Schedule Sections ─────────────────────────────────────

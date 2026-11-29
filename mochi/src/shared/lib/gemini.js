@@ -1,8 +1,11 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 
+// AI features need a Gemini key in mochi/.env. Without one, everything else still works.
+export const aiAvailable = Boolean(import.meta.env.VITE_GEMINI_KEY)
+
 const getModel = () => {
   const key = import.meta.env.VITE_GEMINI_KEY
-  if (!key) throw new Error('Add VITE_GEMINI_KEY to your .env file')
+  if (!key) throw new Error('AI isn’t set up in this copy of Mochi. Add a Gemini key (VITE_GEMINI_KEY) to mochi/.env to use it.')
   return new GoogleGenerativeAI(key).getGenerativeModel({ model: 'gemini-2.5-flash' })
 }
 
@@ -243,33 +246,6 @@ export const generateNotes = async (text, mode = 'primer', customInstructions = 
   }
 }
 
-// ── Flashcard generation ──────────────────────────────────────
-export const generateFlashcards = async (text, count = 8, customInstructions = '') => {
-  guardOnline()
-  try {
-    const model = getModel()
-    const extra = customInstructions.trim()
-      ? `Additional instructions: ${customInstructions.trim()}\n`
-      : ''
-    const result = await model.generateContent(
-      `You are Mochi. Respond ONLY with a valid JSON array.
-No markdown fences. No preamble. No explanation. Just the raw JSON array.
-${extra}
-Create exactly ${count} flashcards from this content.
-Make questions specific and testable. Answers should be 1-2 sentences max.
-Vary question types: definitions, comparisons, applications, examples.
-
-Format: [{"front": "question text", "back": "answer text"}, ...]
-
-Content:
-${text}`
-    )
-    return parseJSON(result.response.text())
-  } catch (e) {
-    wrapError(e)
-  }
-}
-
 // ── Schedule parsing (vision) ─────────────────────────────────
 export const generateSchedule = async (imageBase64, mimeType) => {
   guardOnline()
@@ -299,110 +275,6 @@ Other rules:
 - If the image is not a schedule, return []
 - Include every distinct entry you can read`,
     ])
-    return parseJSON(result.response.text())
-  } catch (e) {
-    wrapError(e)
-  }
-}
-
-// ── Study plan generation ─────────────────────────────────────
-export const generateStudyPlan = async ({ examName, examDate, scheduleItems = [], notesContext = [] }) => {
-  guardOnline()
-  try {
-    const model   = getModel()
-    const today   = new Date()
-    const examDay = new Date(examDate)
-
-
-    const daysUntil = Math.max(1, Math.round((examDay - today) / 86_400_000))
-    const planDays  = Math.min(daysUntil, 14)
-
-    // Start date: 14 days before exam (or tomorrow if closer)
-    const startMs   = Math.max(today.getTime() + 86_400_000, examDay.getTime() - planDays * 86_400_000)
-    const startDate = new Date(startMs)
-
-    const todayStr  = today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-    const examStr   = examDay.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-    const startStr  = startDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-
-    const scheduleText = scheduleItems.length > 0
-      ? scheduleItems
-          .map((s) => `  ${s.day}: ${s.time} — ${s.subject}${s.room ? ` (${s.room})` : ''}`)
-          .join('\n')
-      : '  No schedule data.'
-
-    const topicsText = notesContext.length > 0
-      ? notesContext
-          .map((n) => `  "${n.title}": ${n.content || '(no content)'}`)
-          .join('\n')
-      : '  No notes provided — create a general study plan.'
-
-    const result = await model.generateContent(
-      `You are Mochi, a warm and helpful student secretary.
-Create a personalized day-by-day study plan.
-
-EXAM: ${examName}
-EXAM DATE: ${examStr} (${daysUntil} days from today)
-TODAY: ${todayStr}
-PLAN STARTS: ${startStr}
-PLAN LENGTH: exactly ${planDays} days
-
-WEEKLY CLASS SCHEDULE (plan lighter study on heavy class days):
-${scheduleText}
-
-TOPICS & NOTES (distribute across the plan):
-${topicsText}
-
-Rules:
-- Assign "light" load on days with many classes, "moderate" on average days, "heavy" on free days and the final day
-- Gradually increase intensity toward the exam date
-- Each day: 2–4 tasks, 1.5–3.5 total hours of study
-- Task types: "review" (read/reread notes), "practice" (problems/exercises), "memorize" (flashcards/mnemonics), "rest" (short mental break — only 1 per plan max)
-- Last day before exam: heavy review session covering all topics
-
-Respond ONLY with a valid JSON object. No markdown fences. No explanation.
-
-{
-  "overview": "2-3 sentence strategy summary",
-  "days": [
-    {
-      "date": "YYYY-MM-DD",
-      "label": "Day 1 — Monday, May 20",
-      "focus": "Main topic or goal for this day",
-      "load": "light|moderate|heavy",
-      "tasks": [
-        { "title": "Specific actionable task", "duration": "45 min", "type": "review|practice|memorize|rest" }
-      ]
-    }
-  ],
-  "tips": ["Practical exam tip 1", "Practical exam tip 2", "Practical exam tip 3"]
-}`
-    )
-    return parseJSON(result.response.text())
-  } catch (e) {
-    wrapError(e)
-  }
-}
-
-// ── Quiz generation ───────────────────────────────────────────
-export const generateQuiz = async (text, count = 5) => {
-  guardOnline()
-  try {
-    const model = getModel()
-    const result = await model.generateContent(
-      `You are Mochi. Respond ONLY with a valid JSON array.
-No markdown fences. No preamble. No explanation. Just the raw JSON array.
-
-Create ${count} multiple-choice questions from this content.
-Make distractors plausible but clearly wrong on careful reflection.
-Vary difficulty — some straightforward recall, some reasoning.
-
-Format: [{"question": "...", "options": ["A text", "B text", "C text", "D text"], "answer": 0}, ...]
-"answer" is the 0-based index of the correct option.
-
-Content:
-${text}`
-    )
     return parseJSON(result.response.text())
   } catch (e) {
     wrapError(e)

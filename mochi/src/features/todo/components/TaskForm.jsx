@@ -10,7 +10,7 @@ const toDateInput = (deadline) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, categories = [] }) {
+export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, categories = [], studySets = [] }) {
   const isEditing = Boolean(task)
   const [title, setTitle] = useState(task?.title || '')
   const [category, setCategory] = useState(task?.category || '')
@@ -18,6 +18,8 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
   const [additionalNotes, setAdditionalNotes] = useState(task?.additionalNotes || '')
   const [categoryMode, setCategoryMode] = useState(task?.category && !categories.includes(task.category) ? 'custom' : 'select')
   const [effort, setEffort] = useState(task?.effort || 3)
+  const [isExam, setIsExam] = useState(Boolean(task?.isExam))
+  const [setId, setSetId] = useState(task?.setId ? String(task.setId) : '')
   const deadlineRef = useRef(null)
 
   const reset = () => {
@@ -27,6 +29,8 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
     setAdditionalNotes('')
     setEffort(3)
     setCategoryMode('select')
+    setIsExam(false)
+    setSetId('')
   }
 
   const handleSubmit = (e) => {
@@ -38,6 +42,8 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
       deadline: deadline ? new Date(deadline + 'T00:00:00').getTime() : null,
       additionalNotes: additionalNotes.trim(),
       effort,
+      isExam,
+      setId: isExam && setId ? Number(setId) : null,
     }
 
     if (isEditing) {
@@ -171,6 +177,24 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
           placeholder="Optional context or links"
         />
       </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={isExam} onChange={(e) => setIsExam(e.target.checked)} />
+          This is an exam or quiz
+        </label>
+        {isExam && (
+          <select className="mochi-field min-w-0 flex-1 basis-48" value={setId} onChange={(e) => setSetId(e.target.value)} aria-label="Study set to review">
+            <option value="">Study set to review (optional)</option>
+            {studySets.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+          </select>
+        )}
+      </div>
+      {isExam && (
+        <p className="m-0 text-xs" style={{ color: 'var(--mochi-text-soft)' }}>
+          Mochi will plan short review sessions before it. See them in Exams.
+        </p>
+      )}
 
       <div className="flex items-center gap-2">
         <button type="submit" className="mochi-btn mochi-btn--primary">

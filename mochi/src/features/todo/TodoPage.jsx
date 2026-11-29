@@ -30,13 +30,13 @@ const dueLabel = (deadline) => deadline
   : 'No due date'
 
 export default function TodoPage() {
-  const { tasks, courses, loadTasks, loadCourses, createTask, updateTask, deleteTask } = useStore()
+  const { tasks, courses, studySets, loadTasks, loadCourses, loadStudySets, createTask, updateTask, deleteTask } = useStore()
   const [formOpen, setFormOpen] = useState(false)
   const [editingTask, setEditingTask] = useState(null)
   const [filter, setFilter] = useState('all')
   const [mochiArrange, setMochiArrange] = useState(false)
 
-  useEffect(() => { loadTasks(); loadCourses() }, [loadTasks, loadCourses])
+  useEffect(() => { loadTasks(); loadCourses(); loadStudySets() }, [loadTasks, loadCourses, loadStudySets])
 
   // Every Subject (including ones that only exist in your schedule) is offered as a category.
   const categories = useMemo(() => {
@@ -146,6 +146,7 @@ export default function TodoPage() {
             <TaskForm
               onCreate={handleCreate}
               categories={categories}
+              studySets={studySets}
               onCancel={() => setFormOpen(false)}
             />
           </div>
@@ -169,6 +170,7 @@ export default function TodoPage() {
                 task={editingTask}
                 onUpdate={handleUpdate}
                 categories={categories}
+                studySets={studySets}
                 onCancel={() => setEditingTask(null)}
               />
             </div>

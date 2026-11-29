@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Background, Controls, Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { ChevronsDownUp, ChevronsUpDown, HelpCircle, Layers, Plus, Trash2, X } from 'lucide-react'
+import { ChevronsDownUp, ChevronsUpDown, HelpCircle, Layers, LayoutGrid, Plus, Trash2, X } from 'lucide-react'
 import useStore from '../../../app/store/useStore'
 import { LEVELS } from '../../../shared/lib/mastery'
+import { pointKey, topicKey } from '../../../shared/lib/studySets'
 import { LevelBadge } from '../components/StudyBits'
 
 const TOPIC_X = 340
@@ -45,7 +46,9 @@ function PointNode({ data, selected }) {
 const nodeTypes = { root: RootNode, topic: TopicNode, point: PointNode }
 
 // Tidy left-to-right tree: each topic takes as many rows as its visible points.
+// Nodes the student has dragged keep their saved spot.
 const layout = (studySet, statsByTopic, expanded) => {
+  const saved = studySet.positions ?? {}
   const nodes = []
   const edges = []
   let row = 0
@@ -55,11 +58,13 @@ const layout = (studySet, statsByTopic, expanded) => {
     const span = open ? Math.max(1, topic.points.length) : 1
     const topicY = (row + (span - 1) / 2) * ROW
     topicRows.push(topicY)
-    nodes.push({ id: `t${ti}`, type: 'topic', position: { x: TOPIC_X, y: topicY }, data: { label: topic.name, level: statsByTopic.get(topic.name)?.level ?? 'untested', pointCount: topic.points.length, expanded: open, topic: topic.name } })
+    const tKey = topicKey(topic.name)
+    nodes.push({ id: `t${ti}`, type: 'topic', position: saved[tKey] ?? { x: TOPIC_X, y: topicY }, data: { key: tKey, label: topic.name, level: statsByTopic.get(topic.name)?.level ?? 'untested', pointCount: topic.points.length, expanded: open, topic: topic.name } })
     edges.push({ id: `e-root-${ti}`, source: 'root', target: `t${ti}`, type: 'smoothstep', style: { stroke: 'var(--mochi-pink-mid)', strokeWidth: 2 } })
     if (open) {
       topic.points.forEach((point, pi) => {
-        nodes.push({ id: `t${ti}p${pi}`, type: 'point', position: { x: POINT_X, y: (row + pi) * ROW + 6 }, data: { label: point.label, topic: topic.name, index: pi } })
+        const pKey = pointKey(topic.name, pi)
+        nodes.push({ id: `t${ti}p${pi}`, type: 'point', position: saved[pKey] ?? { x: POINT_X, y: (row + pi) * ROW + 6 }, data: { key: pKey, label: point.label, topic: topic.name, index: pi } })
         edges.push({ id: `e-${ti}-${pi}`, source: `t${ti}`, target: `t${ti}p${pi}`, type: 'smoothstep', style: { stroke: 'var(--mochi-border)', strokeWidth: 1.5 } })
       })
     }
@@ -77,12 +82,13 @@ export default function MindMapTab(props) {
 function MindMap({ setId, data }) {
   const navigate = useNavigate()
   const theme = useStore((s) => s.theme)
-  const { updateStudySet, renameTopic } = useStore()
+  const { updateStudySet, renameTopic, saveMindMapPositions } = useStore()
   const { fitView } = useReactFlow()
   const { studySet, statsByTopic, cards, questions } = data
   const [expanded, setExpanded] = useState(() => new Set(studySet.topics.map((t) => t.name)))
   const [selected, setSelected] = useState(null) // { topic, index? }
-  // React Flow reports drags and measured sizes as changes; keep them per node id (positions last for this visit).
+  // React Flow reports drags and measured sizes as changes; keep them per node id while the map is open.
+  // A finished drag is also saved on the study set (see onNodeDragStop).
   const [nodeState, setNodeState] = useState({})
   const [error, setError] = useState('')
 
@@ -115,6 +121,19 @@ function MindMap({ setId, data }) {
     }
   }
 
+  const onNodeDragStop = (_, node) => {
+    if (!node.data.key) return
+    saveMindMapPositions(setId, { ...studySet.positions, [node.data.key]: node.position }).catch((e) => setError(e.message))
+  }
+
+  const hasSavedLayout = Object.keys(studySet.positions ?? {}).length > 0
+  const resetLayout = () => {
+    // Forget dragged spots but keep measured sizes, which React Flow needs to draw the nodes.
+    setNodeState((prev) => Object.fromEntries(Object.entries(prev).map(([id, s]) => [id, { measured: s.measured }])))
+    saveMindMapPositions(setId, {}).catch((e) => setError(e.message))
+    setTimeout(() => fitView({ padding: 0.2, duration: 400 }), 60)
+  }
+
   const saveTopics = (topics) => updateStudySet(setId, { topics }).catch((e) => setError(e.message))
   const editTopic = (name, patch) => saveTopics(studySet.topics.map((t) => (t.name === name ? { ...t, ...patch } : t)))
 
@@ -138,6 +157,7 @@ function MindMap({ setId, data }) {
           onNodeClick={onNodeClick}
           onPaneClick={() => setSelected(null)}
           onNodesChange={onNodesChange}
+          onNodeDragStop={onNodeDragStop}
           fitView
           fitViewOptions={{ padding: 0.2 }}
           minZoom={0.2}
@@ -152,6 +172,9 @@ function MindMap({ setId, data }) {
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => setExpanded(new Set(studySet.topics.map((t) => t.name)))} className="mochi-btn mochi-btn--secondary mochi-btn--sm"><ChevronsUpDown size={13} /> Expand all</button>
           <button type="button" onClick={() => setExpanded(new Set())} className="mochi-btn mochi-btn--secondary mochi-btn--sm"><ChevronsDownUp size={13} /> Collapse all</button>
+          {hasSavedLayout && (
+            <button type="button" onClick={resetLayout} className="mochi-btn mochi-btn--secondary mochi-btn--sm"><LayoutGrid size={13} aria-hidden="true" /> Tidy up</button>
+          )}
           <button type="button" onClick={addTopic} className="mochi-btn mochi-btn--primary mochi-btn--sm"><Plus size={13} /> Topic</button>
         </div>
         <div className="absolute bottom-3 right-3 flex flex-wrap gap-2 rounded-xl px-3 py-1.5 text-[11px] font-bold" style={{ background: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-border)' }} aria-label="Legend">

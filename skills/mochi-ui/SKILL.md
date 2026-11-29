@@ -79,7 +79,10 @@ Full-bleed screens (Schedule board, the Notes editor) keep their own layout but 
 | Field or group heading | `className="mochi-label"` |
 | Panel | `.mochi-panel` |
 | Loading | `<LoadingMochi label="Opening your notes…" />` |
+| Small status pill ("Exam", "Next") | `<span className="mochi-badge">` |
 | Confirm a delete | `<ConfirmModal … />` (focuses Cancel; Escape closes) |
+| Delete without asking first | Delete, then `showUndo('Deleted "X"', restoreFn)` from the store; `UndoToast` shows it |
+| A study session row | `.exam-session` (`data-today`, `data-done`) with an `.exam-session__done` toggle |
 | Hover colour on a row or icon button | `mochi-hover-fill`, `mochi-hover-text`, `mochi-hover-danger`, `mochi-hover-dim`, `mochi-hover-border` (set `--hover-border` inline) |
 
 Never style hover with `onMouseEnter`/`onMouseLeave`. Use the hover helpers or CSS.

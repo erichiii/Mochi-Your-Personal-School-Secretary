@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { BookOpenCheck, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, DatabaseBackup, House, Moon, NotebookText, StickyNote, Sun } from 'lucide-react'
+import { BookOpenCheck, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, DatabaseBackup, GraduationCap, House, Moon, NotebookText, StickyNote, Sun } from 'lucide-react'
 import useStore from '../store/useStore'
 import mochiLogo from '../../assets/mascots/mochi-logo.png'
 import { readLastWorkspacePath } from '../../features/notes/notesPaths'
@@ -10,6 +10,7 @@ const NAV = [
   { to: '/dashboard', label: 'Dashboard', Icon: House },
   { to: '/notes', label: 'Notes', Icon: NotebookText },
   { to: '/review', label: 'Review', Icon: BookOpenCheck },
+  { to: '/exams', label: 'Exams', Icon: GraduationCap },
   { to: '/todo', label: 'To-do', Icon: CheckSquare },
   { to: '/schedule', label: 'Schedule', Icon: CalendarDays },
 ]

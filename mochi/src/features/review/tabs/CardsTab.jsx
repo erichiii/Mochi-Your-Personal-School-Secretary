@@ -4,7 +4,7 @@ import { Check, Loader2, Pencil, Plus, RotateCcw, Sparkles, Trash2 } from 'lucid
 import { AnimatePresence, motion } from 'motion/react'
 import useStore from '../../../app/store/useStore'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
-import { generateTopicCards } from '../../../shared/lib/gemini'
+import { aiAvailable, generateTopicCards } from '../../../shared/lib/gemini'
 import { isDue } from '../../../shared/lib/srs'
 import { FlipCard, LevelBadge } from '../components/StudyBits'
 
@@ -217,7 +217,7 @@ function ManageCards({ setId, data, topic }) {
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setDraft({ front: '', back: '', topic: topic || data.topicNames[0] })} className="mochi-btn mochi-btn--primary"><Plus size={15} /> Add card</button>
-          {data.studySet.sourceText ? (
+          {aiAvailable && data.studySet.sourceText ? (
             <div className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1" style={{ background: 'var(--mochi-hover)' }}>
               <Sparkles size={15} style={{ color: 'var(--mochi-pink-dark)' }} />
               <input className="mochi-field" type="number" min="1" max="30" value={genCount} onChange={(e) => setGenCount(Math.max(1, Math.min(30, Number(e.target.value) || 1)))} aria-label="How many cards" style={{ width: 60, padding: '4px 6px' }} />
@@ -231,7 +231,7 @@ function ManageCards({ setId, data, topic }) {
               </button>
             </div>
           ) : (
-            <span className="text-xs" style={{ color: 'var(--mochi-text-muted)' }}>AI generation needs source material. This set was made by hand.</span>
+            <span className="text-xs" style={{ color: 'var(--mochi-text-muted)' }}>{aiAvailable ? 'AI generation needs source material. This set was made by hand.' : 'Add cards by hand. AI generation needs a Gemini key.'}</span>
           )}
         </div>
       )}

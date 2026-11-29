@@ -5,6 +5,7 @@ import Sidebar from './components/Sidebar'
 import useStore from './store/useStore'
 import PomodoroTimer from '../features/todo/components/PomodoroTimer'
 import TaskCelebration from './components/TaskCelebration'
+import UndoToast from './components/UndoToast'
 import LoadingMochi from '../shared/components/LoadingMochi'
 
 // Each page loads on first visit, so the editor, PDF reader and AI code stay out of the first download.
@@ -12,7 +13,7 @@ const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'))
 const NotesPage = lazy(() => import('../features/notes/NotesPage'))
 const TodoPage = lazy(() => import('../features/todo/TodoPage'))
 const SchedulePage = lazy(() => import('../features/schedule/SchedulePage'))
-const StudyPlanPage = lazy(() => import('../features/study-plan/StudyPlanPage'))
+const ExamsPage = lazy(() => import('../features/exams/ExamsPage'))
 const ReviewPage = lazy(() => import('../features/review/ReviewPage'))
 // Sticky notes use the Tiptap editor, so they load only once a sticky note exists.
 const StickyNotesLayer = lazy(() => import('../features/sticky-notes/StickyNotesLayer'))
@@ -47,6 +48,7 @@ export default function App() {
         {hasStickyNotes && <Suspense fallback={null}><StickyNotesLayer /></Suspense>}
         <PomodoroTimer />
         <TaskCelebration />
+        <UndoToast />
         <div
           className="mochi-app-shell flex h-screen overflow-hidden"
           style={{ background: 'var(--mochi-cream)' }}
@@ -61,11 +63,12 @@ export default function App() {
                   <Route path="/notes/:notebookId?/:noteId?" element={<NotesPage />} />
                   <Route path="/todo" element={<TodoPage />} />
                   <Route path="/schedule" element={<SchedulePage />} />
-                  <Route path="/studyplan" element={<StudyPlanPage />} />
+                  <Route path="/exams" element={<ExamsPage />} />
                   <Route path="/review/:setId?/:tab?" element={<ReviewPage />} />
                   {/* Older links: flashcards and subjects now live in Review. */}
                   <Route path="/flashcards/*" element={<Navigate to="/review" replace />} />
                   <Route path="/subjects" element={<Navigate to="/review" replace />} />
+                  <Route path="/studyplan" element={<Navigate to="/exams" replace />} />
                   <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
               </SectionFade>

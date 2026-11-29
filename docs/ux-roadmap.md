@@ -59,15 +59,26 @@ buttons, tabs and gutters.
 - Moved to Phase 3: toasts with Undo for deletes.
 - Needs art: Review has no mascot yet, so it uses an icon in `PageHeader`.
 
-## Phase 3: Connected studying (the differentiator)
+## Phase 3: Connected studying (done)
 
-- Exam-aware study plans: mark a task as an exam, link a study set, and Mochi spreads review
-  sessions into free slots in your class schedule. This finishes `/studyplan` and adds it to the nav.
-- Dashboard becomes a real "Today": next class, what's due, and today's study session.
-- "Make a study set" button inside the note editor (the AI panel is currently unreachable).
-- Mind-map positions saved.
-- Works without an AI key: manual cards and quiz questions are first-class.
-- Toasts with Undo for deletes (from Phase 2), so a slip is never permanent.
+- [x] **Exam study plans, no AI needed** (`shared/lib/studyPlanner.js`):
+      - A task can be an exam linked to a study set.
+      - Sessions are spaced 16 / 11 / 7 / 4 / 2 / 1 days before the exam, each in a free gap after that day's classes in the active term.
+      - Weakest topics come first, and the day before is a full practice quiz.
+      - Plans are recalculated from your latest results and schedule, and "done" is saved per session.
+- [x] **New Exams page** in the nav. Add an exam, change its study set, Start or tick off sessions.
+      - It replaces the AI-only `/studyplan` page (which now redirects).
+      - Older AI plans stay readable and deletable. `generateStudyPlan` is removed.
+- [x] **To-do:** an "This is an exam or quiz" option plus a study-set picker in the task form, and an Exam badge on rows.
+- [x] **Dashboard "Today":** today's study sessions with Start and Done, and a Now / Next marker on today's classes.
+- [x] **"Make a study set" in the note editor** opens New study set with that notebook and only that note ticked.
+      - The unreachable `AIPanel` (529 lines) and the AI functions only it used are deleted.
+- [x] **Mind map:** dragged positions are saved per topic, survive renames and reloads, and "Tidy up" resets them.
+- [x] **Works without an AI key:** AI-only controls hide themselves, New study set offers manual creation, and the missing-key error is plain English.
+- [x] **Undo toast** for the three deletes that had no confirmation: tasks, schedule rows and sticky notes.
+- [x] **Cleanup:**
+      - Removed the duplicate Tiptap Underline extension (StarterKit already includes it; it caused console warnings) and its package.
+      - Removed legacy deck state from the store.
 
 ## Phase 4: Reach
 

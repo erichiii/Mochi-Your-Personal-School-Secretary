@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Check, Loader2, Pencil, Plus, Sparkles, Target, Trash2, X } from 'lucide-react'
 import useStore from '../../../app/store/useStore'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
-import { generateTopicQuiz } from '../../../shared/lib/gemini'
+import { aiAvailable, generateTopicQuiz } from '../../../shared/lib/gemini'
 import { levelFor } from '../../../shared/lib/mastery'
 import { LevelBadge } from '../components/StudyBits'
 
@@ -210,7 +210,7 @@ function QuizResults({ setId, data, run, onPracticeWeak, onRetake }) {
         ))}
         <div className="mt-2 flex flex-wrap gap-2">
           {missedTopics.length > 0 && <button type="button" onClick={() => onPracticeWeak(missedTopics)} className="mochi-btn mochi-btn--primary"><Target size={14} /> Practise these topics</button>}
-          {missedTopics.length > 0 && data.studySet.sourceText && (
+          {missedTopics.length > 0 && aiAvailable && data.studySet.sourceText && (
             <button type="button" onClick={generateFresh} disabled={gen.loading} className="mochi-btn mochi-btn--secondary">
               {gen.loading ? <><Loader2 size={14} className="animate-spin" /> Writing…</> : <><Sparkles size={14} /> New questions on these</>}
             </button>
@@ -296,7 +296,7 @@ function ManageQuestions({ setId, data }) {
       ) : (
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => setDraft(blankQuestion(data.topicNames[0]))} className="mochi-btn mochi-btn--primary"><Plus size={15} /> Add question</button>
-          {data.studySet.sourceText && (
+          {aiAvailable && data.studySet.sourceText && (
             <div className="flex flex-wrap items-center gap-2 rounded-xl px-2 py-1" style={{ background: 'var(--mochi-hover)' }}>
               <Sparkles size={15} style={{ color: 'var(--mochi-pink-dark)' }} />
               <input className="mochi-field" type="number" min="1" max="20" value={genCount} onChange={(e) => setGenCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} aria-label="How many questions" style={{ width: 60, padding: '4px 6px' }} />

@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import UnderlineExt from '@tiptap/extension-underline'
 import Placeholder from '@tiptap/extension-placeholder'
 import { X, Bold, Italic, Underline, Strikethrough, Save, Check } from 'lucide-react'
 import useStore from '../../app/store/useStore'
@@ -45,7 +44,6 @@ function StickyNote({ note }) {
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: false, codeBlock: false, blockquote: false, horizontalRule: false }),
-      UnderlineExt,
       Placeholder.configure({ placeholder: 'Write something…' }),
     ],
     content: note.content || '',

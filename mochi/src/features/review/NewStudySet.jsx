@@ -1,23 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, FileUp, Loader2, NotebookText, Sparkles, Upload, X } from 'lucide-react'
 import useStore from '../../app/store/useStore'
 import { extractHtmlText, extractPdfText, readTextFile } from '../../shared/lib/files'
-import { generateStudyOutline, generateTopicCards, generateTopicQuiz } from '../../shared/lib/gemini'
+import { aiAvailable, generateStudyOutline, generateTopicCards, generateTopicQuiz } from '../../shared/lib/gemini'
 import { emptyTopics } from '../../shared/lib/studySets'
 
 const STEPS = ['Reading your material', 'Finding the main topics', 'Writing flashcards and quiz questions', 'Saving']
 
 export default function NewStudySet() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { subjects, notes, courses, loadSubjects, loadNotes, loadCourses, createStudySet } = useStore()
   const [source, setSource] = useState('notes') // 'notes' | 'files'
-  const [notebookId, setNotebookId] = useState('')
+  // Opened from a note ("Make a study set"): that notebook, with only that note ticked.
+  const [notebookId, setNotebookId] = useState(() => searchParams.get('notebook') ?? '')
+  const [onlyNoteId, setOnlyNoteId] = useState(() => (searchParams.get('note') ? Number(searchParams.get('note')) : null))
   const [excludedNoteIds, setExcludedNoteIds] = useState(() => new Set())
   const [files, setFiles] = useState([]) // [{ name, text }]
   const [readingFiles, setReadingFiles] = useState(false)
   const [title, setTitle] = useState('')
-  const [courseId, setCourseId] = useState('')
+  const [courseChoice, setCourseChoice] = useState(null) // null = follow the notebook's subject
   const [cardCount, setCardCount] = useState(12)
   const [quizCount, setQuizCount] = useState(8)
   const [step, setStep] = useState(-1)
@@ -40,13 +43,26 @@ export default function NewStudySet() {
     while (grew) { grew = false; subjects.forEach((s) => { if (ids.has(s.parentId) && !ids.has(s.id)) { ids.add(s.id); grew = true } }) }
     return notes.filter((n) => ids.has(n.subjectId))
   }, [notebookId, subjects, notes])
-  const chosenNotes = notebookNotes.filter((n) => !excludedNoteIds.has(n.id))
+  const isChosen = (id) => (onlyNoteId != null ? id === onlyNoteId : !excludedNoteIds.has(id))
+  const chosenNotes = notebookNotes.filter((n) => isChosen(n.id))
+  const toggleNote = (id) => {
+    const excluded = onlyNoteId != null
+      ? new Set(notebookNotes.filter((n) => n.id !== onlyNoteId).map((n) => n.id))
+      : new Set(excludedNoteIds)
+    if (excluded.has(id)) excluded.delete(id)
+    else excluded.add(id)
+    setOnlyNoteId(null)
+    setExcludedNoteIds(excluded)
+  }
+
+  const notebook = notebooks.find((n) => n.id === Number(notebookId))
+  const courseId = courseChoice ?? (notebook?.courseId ? String(notebook.courseId) : '')
 
   const pickNotebook = (id) => {
     setNotebookId(id)
+    setOnlyNoteId(null)
     setExcludedNoteIds(new Set())
-    const nb = notebooks.find((n) => n.id === Number(id))
-    if (nb?.courseId) setCourseId(String(nb.courseId))
+    setCourseChoice(null)
   }
 
   const addFiles = async (fileList) => {
@@ -72,7 +88,7 @@ export default function NewStudySet() {
     ? chosenNotes.map((n) => `# ${n.title || 'Untitled'}\n${extractHtmlText(n.content)}`).join('\n\n')
     : files.map((f) => `# ${f.name}\n${f.text}`).join('\n\n'))
   const sources = () => (source === 'notes'
-    ? [{ type: 'notebook', id: Number(notebookId), name: notebooks.find((n) => n.id === Number(notebookId))?.name }, ...chosenNotes.map((n) => ({ type: 'note', id: n.id, name: n.title || 'Untitled' }))]
+    ? [{ type: 'notebook', id: Number(notebookId), name: notebook?.name }, ...chosenNotes.map((n) => ({ type: 'note', id: n.id, name: n.title || 'Untitled' }))]
     : files.map((f) => ({ type: 'file', name: f.name })))
 
   const ready = source === 'notes' ? chosenNotes.length > 0 : files.length > 0
@@ -120,7 +136,7 @@ export default function NewStudySet() {
         <Link to="/review" className="flex items-center gap-1.5 text-sm font-bold" style={{ color: 'var(--mochi-pink-dark)', textDecoration: 'none' }}><ArrowLeft size={16} /> Review</Link>
         <div>
           <h1 className="mochi-page-title m-0 text-3xl">New study set</h1>
-          <p className="m-0 mt-1 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>Mochi reads your material and makes a mind map, flashcards and a quiz, all sorted by topic.</p>
+          <p className="m-0 mt-1 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>{aiAvailable ? 'Mochi reads your material and makes a mind map, flashcards and a quiz, all sorted by topic.' : 'Pick your material, then add flashcards and quiz questions by topic.'}</p>
         </div>
 
         <section className="mochi-panel flex flex-col gap-4 p-5">
@@ -146,7 +162,7 @@ export default function NewStudySet() {
                     <legend className="mb-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>{chosenNotes.length} of {notebookNotes.length} pages included</legend>
                     {notebookNotes.map((n) => (
                       <label key={n.id} className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm" style={{ background: 'var(--mochi-hover)' }}>
-                        <input type="checkbox" checked={!excludedNoteIds.has(n.id)} onChange={() => setExcludedNoteIds((prev) => { const next = new Set(prev); if (next.has(n.id)) next.delete(n.id); else next.add(n.id); return next })} />
+                        <input type="checkbox" checked={isChosen(n.id)} onChange={() => toggleNote(n.id)} />
                         <span className="truncate font-semibold">{n.title || 'Untitled'}</span>
                       </label>
                     ))}
@@ -179,18 +195,27 @@ export default function NewStudySet() {
               <input className="mochi-field" value={title} onChange={(e) => setTitle(e.target.value)} disabled={busy} placeholder="Mochi will suggest one" />
             </label>
             <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Subject
-              <select className="mochi-field" value={courseId} onChange={(e) => setCourseId(e.target.value)} disabled={busy}>
+              <select className="mochi-field" value={courseId} onChange={(e) => setCourseChoice(e.target.value)} disabled={busy}>
                 <option value="">No subject</option>
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Flashcards
-              <input className="mochi-field" type="number" min="0" max="40" value={cardCount} onChange={(e) => setCardCount(Math.max(0, Math.min(40, Number(e.target.value) || 0)))} disabled={busy} />
-            </label>
-            <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Quiz questions
-              <input className="mochi-field" type="number" min="0" max="30" value={quizCount} onChange={(e) => setQuizCount(Math.max(0, Math.min(30, Number(e.target.value) || 0)))} disabled={busy} />
-            </label>
+            {aiAvailable && (
+              <>
+                <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Flashcards
+                  <input className="mochi-field" type="number" min="0" max="40" value={cardCount} onChange={(e) => setCardCount(Math.max(0, Math.min(40, Number(e.target.value) || 0)))} disabled={busy} />
+                </label>
+                <label className="flex flex-col gap-1 text-xs font-semibold" style={{ color: 'var(--mochi-text-muted)' }}>Quiz questions
+                  <input className="mochi-field" type="number" min="0" max="30" value={quizCount} onChange={(e) => setQuizCount(Math.max(0, Math.min(30, Number(e.target.value) || 0)))} disabled={busy} />
+                </label>
+              </>
+            )}
           </div>
+          {!aiAvailable && (
+            <p className="m-0 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>
+              AI isn’t set up, so you’ll write the cards and quiz questions yourself. Your notes stay attached to the set for reference.
+            </p>
+          )}
         </section>
 
         {error && <p role="alert" className="m-0 rounded-xl px-4 py-2 text-sm font-semibold" style={{ background: 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)', color: 'var(--mochi-danger)' }}>{error}</p>}
@@ -205,10 +230,16 @@ export default function NewStudySet() {
           </ol>
         ) : (
           <div className="flex flex-wrap items-center justify-end gap-3">
-            <button type="button" onClick={createEmpty} className="mochi-btn mochi-btn--secondary">Make cards myself</button>
-            <button type="button" onClick={generate} disabled={!ready} className="mochi-btn mochi-btn--primary">
-              <Sparkles size={16} /> Create study set
-            </button>
+            {aiAvailable ? (
+              <>
+                <button type="button" onClick={createEmpty} className="mochi-btn mochi-btn--secondary">Make cards myself</button>
+                <button type="button" onClick={generate} disabled={!ready} className="mochi-btn mochi-btn--primary">
+                  <Sparkles size={16} aria-hidden="true" /> Create study set
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={createEmpty} className="mochi-btn mochi-btn--primary">Create study set</button>
+            )}
           </div>
         )}
       </div>
