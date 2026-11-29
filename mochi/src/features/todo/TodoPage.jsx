@@ -27,24 +27,25 @@ const dueLabel = (deadline) => deadline
   : 'No due date'
 
 export default function TodoPage() {
-  const { tasks, loadTasks, createTask, updateTask, deleteTask } = useStore()
+  const { tasks, courses, loadTasks, loadCourses, createTask, updateTask, deleteTask } = useStore()
   const [formOpen, setFormOpen] = useState(false)
   const [editingTask, setEditingTask] = useState(null)
   const [filter, setFilter] = useState('all')
   const [mochiArrange, setMochiArrange] = useState(false)
 
-  useEffect(() => { loadTasks() }, [loadTasks])
+  useEffect(() => { loadTasks(); loadCourses() }, [loadTasks, loadCourses])
 
   const stats = useMemo(() => {
     const done = tasks.filter((t) => t.isDone).length
     return { total: tasks.length, done }
   }, [tasks])
 
+  // Every Subject (including ones that only exist in your schedule) is offered as a category.
   const categories = useMemo(() => {
-    const set = new Set()
+    const set = new Set(courses.filter((c) => !c.archived).map((c) => c.name))
     tasks.forEach((t) => { if (t.category) set.add(t.category) })
     return Array.from(set).sort((a, b) => a.localeCompare(b))
-  }, [tasks])
+  }, [courses, tasks])
 
   const dueThisWeek = useMemo(() => {
     const today = new Date()
@@ -235,6 +236,7 @@ export default function TodoPage() {
             onUpdate={handleUpdate}
             onEdit={setEditingTask}
             onDelete={handleDelete}
+            onAddTask={() => setFormOpen(true)}
           />
         </section>
 

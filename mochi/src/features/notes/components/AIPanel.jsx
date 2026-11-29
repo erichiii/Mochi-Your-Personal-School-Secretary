@@ -255,7 +255,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
           <button
             onClick={() => fileRef.current?.click()}
             disabled={pdfLoading}
-            className="mt-2 flex items-center gap-2 w-full px-2.5 py-2 rounded-xl text-xs font-semibold transition-all"
+            className="mt-2 flex items-center gap-2 w-full px-2.5 py-2 rounded-xl text-xs font-semibold transition"
             style={{
               color: 'var(--mochi-text-muted)',
               border: '1.5px dashed var(--mochi-border)',
@@ -293,7 +293,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
                 <button
                   key={m.key}
                   onClick={() => setMode(m.key)}
-                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all text-left"
+                  className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left"
                   style={
                     active
                       ? { background: m.bg, border: `1.5px solid ${m.border}`, color: m.text }
@@ -354,7 +354,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
               <button
                 key={key}
                 onClick={() => setInsertMode(key)}
-                className="flex-1 py-1.5 text-xs font-semibold transition-all"
+                className="flex-1 py-1.5 text-xs font-semibold transition"
                 style={
                   insertMode === key
                     ? { background: 'var(--mochi-lavender)', color: 'var(--mochi-lavender-dark)' }
@@ -401,7 +401,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
         <button
           onClick={handleGenerateNotes}
           disabled={loading || pdfLoading}
-          className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all"
+          className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl text-xs font-bold transition"
           style={{
             background: (loading || pdfLoading) ? 'var(--mochi-border)' : activeMode.bg,
             border: `1.5px solid ${(loading || pdfLoading) ? 'transparent' : activeMode.border}`,
@@ -490,7 +490,7 @@ export default function AIPanel({ editor, noteId, initialMode = 'primer', onNote
           <button
             onClick={handleGenerateFlashcards}
             disabled={fcLoading || pdfLoading}
-            className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl text-xs font-bold transition-all"
+            className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl text-xs font-bold transition"
             style={{
               background: (fcLoading || pdfLoading) ? 'var(--mochi-border)' : 'var(--mochi-mint)',
               border: `1.5px solid ${(fcLoading || pdfLoading) ? 'transparent' : 'var(--mochi-mint-mid)'}`,

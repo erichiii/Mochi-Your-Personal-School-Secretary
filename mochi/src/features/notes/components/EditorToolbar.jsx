@@ -13,7 +13,7 @@ function Btn({ onMouseDown, active, disabled, title, children }) {
       onMouseDown={(e) => { e.preventDefault(); onMouseDown?.() }}
       disabled={disabled}
       title={title}
-      className="p-1.5 rounded-lg transition-all flex-shrink-0"
+      className="p-1.5 rounded-lg transition flex-shrink-0"
       style={{
         background: active ? 'var(--mochi-lavender)' : 'transparent',
         color: active
@@ -280,7 +280,7 @@ export default function EditorToolbar({ editor, onImageUpload, noteMode, onNoteM
           <Sep />
 
           <Btn title="Delete table" onMouseDown={() => editor.chain().focus().deleteTable().run()}>
-            <Trash2 size={13} style={{ color: '#E05050' }} />
+            <Trash2 size={13} style={{ color: 'var(--mochi-danger)' }} />
           </Btn>
         </div>
       )}

@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar'
 import useStore from './store/useStore'
 import PomodoroTimer from '../features/todo/components/PomodoroTimer'
 import TaskCelebration from './components/TaskCelebration'
+import LoadingMochi from '../shared/components/LoadingMochi'
 
 // Each page loads on first visit, so the editor, PDF reader and AI code stay out of the first download.
 const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'))
@@ -11,7 +12,7 @@ const NotesPage = lazy(() => import('../features/notes/NotesPage'))
 const TodoPage = lazy(() => import('../features/todo/TodoPage'))
 const SchedulePage = lazy(() => import('../features/schedule/SchedulePage'))
 const StudyPlanPage = lazy(() => import('../features/study-plan/StudyPlanPage'))
-const FlashcardsPage = lazy(() => import('../features/flashcards/FlashcardsPage'))
+const ReviewPage = lazy(() => import('../features/review/ReviewPage'))
 // Sticky notes use the Tiptap editor, so they load only once a sticky note exists.
 const StickyNotesLayer = lazy(() => import('../features/sticky-notes/StickyNotesLayer'))
 
@@ -34,7 +35,7 @@ export default function App() {
       >
         <Sidebar />
         <div className="flex-1 min-w-0 overflow-hidden" style={{ height: '100vh' }}>
-          <Suspense fallback={<div className="h-full" aria-busy="true" />}>
+          <Suspense fallback={<LoadingMochi />}>
             <Routes>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
@@ -42,7 +43,10 @@ export default function App() {
               <Route path="/todo" element={<TodoPage />} />
               <Route path="/schedule" element={<SchedulePage />} />
               <Route path="/studyplan" element={<StudyPlanPage />} />
-              <Route path="/flashcards" element={<FlashcardsPage />} />
+              <Route path="/review/:setId?/:tab?" element={<ReviewPage />} />
+              {/* Older links: flashcards and subjects now live in Review. */}
+              <Route path="/flashcards/*" element={<Navigate to="/review" replace />} />
+              <Route path="/subjects" element={<Navigate to="/review" replace />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </Suspense>

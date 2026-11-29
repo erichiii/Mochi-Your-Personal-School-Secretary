@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { CalendarDays, CheckSquare, ChevronLeft, ChevronRight, DatabaseBackup, House, Moon, NotebookText, StickyNote, Sun } from 'lucide-react'
+import { BookOpenCheck, CalendarDays, CheckSquare, ChevronLeft, ChevronRight, DatabaseBackup, House, Moon, NotebookText, StickyNote, Sun } from 'lucide-react'
 import useStore from '../store/useStore'
 import mochiLogo from '../../assets/mascots/mochi-logo.png'
 import { readLastWorkspacePath } from '../../features/notes/notesPaths'
@@ -9,6 +9,7 @@ import BackupModal from './BackupModal'
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', Icon: House },
   { to: '/notes', label: 'Notes', Icon: NotebookText },
+  { to: '/review', label: 'Review', Icon: BookOpenCheck },
   { to: '/todo', label: 'To-do', Icon: CheckSquare },
   { to: '/schedule', label: 'Schedule', Icon: CalendarDays },
 ]
@@ -43,7 +44,7 @@ export default function Sidebar() {
         zIndex: 10,
       }}
     >
-      <div className="flex items-center flex-shrink-0" style={{ minHeight: '112px', padding: collapsed ? '20px 0' : '20px 20px', justifyContent: collapsed ? 'center' : 'flex-start' }}>
+      <div className="flex items-center flex-shrink-0" style={{ minHeight: '92px', padding: collapsed ? '14px 0' : '14px 20px', justifyContent: collapsed ? 'center' : 'flex-start' }}>
         <img src={mochiLogo} alt="Mochi mascot" style={{ width: collapsed ? '42px' : '58px', height: collapsed ? '42px' : '58px', objectFit: 'contain', imageRendering: 'pixelated', flexShrink: 0 }} />
         {!collapsed && <span className="sidebar-label" style={{ marginLeft: '12px', color: 'var(--mochi-surface)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '28px', lineHeight: 1 }}>MOCHI</span>}
       </div>
@@ -59,12 +60,12 @@ export default function Sidebar() {
         {collapsed ? <ChevronRight size={16} strokeWidth={2.5} /> : <ChevronLeft size={16} strokeWidth={2.5} />}
       </button>
 
-      <nav className="flex flex-col gap-2 px-3 pt-5 flex-1 overflow-y-auto overflow-x-hidden" aria-label="Main navigation">
+      <nav className="flex flex-col gap-1.5 px-3 pt-3 flex-1 overflow-y-auto overflow-x-hidden" aria-label="Main navigation">
         {NAV.map(({ to, label, Icon }) => {
           const isActive = isSectionActive(to)
           return (
             <Link key={to} to={linkTarget(to)} title={collapsed ? label : undefined} aria-current={isActive ? 'page' : undefined}>
-              <div className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" data-active={isActive || undefined} style={{ padding: collapsed ? '12px 0' : '12px 18px', justifyContent: collapsed ? 'center' : 'flex-start', ...itemStyle(isActive) }}>
+              <div className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" data-active={isActive || undefined} style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', ...itemStyle(isActive) }}>
                 <Icon size={24} strokeWidth={2.3} className="flex-shrink-0" />
                 {!collapsed && <span className="sidebar-label truncate">{label}</span>}
               </div>
@@ -74,15 +75,15 @@ export default function Sidebar() {
       </nav>
 
       <div className="flex flex-col gap-2 px-3 pb-6 pt-4 flex-shrink-0" style={{ borderTop: '2px solid rgba(255, 255, 255, 0.62)' }}>
-        <button onClick={createStickyNote} title="New sticky note" className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '12px 0' : '12px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
+        <button onClick={createStickyNote} title="New sticky note" className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
           <StickyNote size={24} strokeWidth={2.3} className="flex-shrink-0" />
           {!collapsed && <span className="sidebar-label">Sticky Note</span>}
         </button>
-        <button onClick={() => setBackupOpen(true)} title="Backup & restore" className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '12px 0' : '12px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
+        <button onClick={() => setBackupOpen(true)} title="Backup & restore" className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
           <DatabaseBackup size={24} strokeWidth={2.3} className="flex-shrink-0" />
           {!collapsed && <span className="sidebar-label">Backup</span>}
         </button>
-        <button onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '12px 0' : '12px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
+        <button onClick={toggleTheme} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} className="sidebar-btn flex items-center gap-3 rounded-full text-base font-bold" style={{ padding: collapsed ? '10px 0' : '10px 18px', justifyContent: collapsed ? 'center' : 'flex-start', color: 'var(--mochi-surface)' }}>
           {theme === 'dark' ? <Sun size={24} strokeWidth={2.3} /> : <Moon size={24} strokeWidth={2.3} />}
           {!collapsed && <span className="sidebar-label">Theme</span>}
         </button>

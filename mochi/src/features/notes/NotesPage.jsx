@@ -5,6 +5,7 @@ import useStore from '../../app/store/useStore'
 import ModuleSidebar from './components/ModuleSidebar'
 import EditorPane from './components/EditorPane'
 import NotesOverview from './components/NotesOverview'
+import LoadingMochi from '../../shared/components/LoadingMochi'
 import { findFolderId, findNotebookId, migrateLegacyWorkspace, notesPath, saveLastWorkspacePath } from './notesPaths'
 
 migrateLegacyWorkspace()
@@ -80,7 +81,7 @@ function NotesWorkspace({ notebookId, noteId }) {
   }, [loaded, notebookExists])
 
   if (!loaded) {
-    return <div className="flex h-full items-center justify-center" aria-busy="true" aria-label="Opening your notes" />
+    return <LoadingMochi label="Opening your notes…" />
   }
 
   if (!notebookExists) return <Navigate to="/notes" replace />

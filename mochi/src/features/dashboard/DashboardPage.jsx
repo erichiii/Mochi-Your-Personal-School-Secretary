@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, BookOpen, CalendarDays, CheckCircle2, Circle, Clock3, FileText } from 'lucide-react'
+import { ArrowRight, BookOpen, BookOpenCheck, CalendarDays, CheckCircle2, Circle, Clock3, FileText, Plus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import useStore from '../../app/store/useStore'
 import { findNotebookId, notesPath } from '../notes/notesPaths'
+import { summarizeStudySets } from '../review/reviewSummary'
+import { fieldStyle, ghostButton, primaryButton } from '../review/components/styles'
 import mochiDashboard from '../../assets/mascots/mochi-dashboard.png'
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -49,11 +51,111 @@ const daysLeftLabel = (deadline, todayStart) => {
   return `${daysLeft} days left`
 }
 
+// "Good afternoon, Sam!" with the name editable in place. With no name yet, Mochi asks for one.
+function Greeting({ greeting }) {
+  const userName = useStore((s) => s.userName)
+  const setUserName = useStore((s) => s.setUserName)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(userName)
+
+  const save = (event) => {
+    event.preventDefault()
+    setUserName(draft)
+    setEditing(false)
+  }
+
+  if (editing || !userName) {
+    return (
+      <>
+        <h1 className="mochi-page-title m-0 text-2xl sm:text-4xl">{greeting}!</h1>
+        <form onSubmit={save} className="mt-3 flex flex-wrap items-center gap-2">
+          <label htmlFor="dashboard-name" className="text-sm font-semibold" style={{ color: 'var(--mochi-text-soft)' }}>What should Mochi call you?</label>
+          <input
+            id="dashboard-name"
+            name="nickname"
+            autoComplete="nickname"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Your name…"
+            maxLength={40}
+            className="min-w-0 flex-1 basis-32"
+            style={fieldStyle}
+          />
+          <button type="submit" disabled={!draft.trim()} className="rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-50" style={primaryButton}>Save name</button>
+          {userName && <button type="button" onClick={() => { setDraft(userName); setEditing(false) }} className="rounded-xl px-3 py-2 text-sm font-semibold" style={ghostButton}>Cancel</button>}
+        </form>
+      </>
+    )
+  }
+
+  return (
+    <h1 className="mochi-page-title m-0 text-2xl sm:text-4xl">
+      {greeting},{' '}
+      <button
+        type="button"
+        onClick={() => { setDraft(userName); setEditing(true) }}
+        title="Change your name"
+        className="dashboard-name-button"
+      >
+        {userName}
+      </button>!
+    </h1>
+  )
+}
+
+// One line that links the dashboard to Review: what's due and the weakest topic.
+function StudyToday({ summary }) {
+  const { rows, totalDue, weakest } = summary
+  const mostDue = rows.reduce((best, r) => (r.due > (best?.due ?? 0) ? r : best), null)
+
+  let title = 'Turn your notes into flashcards'
+  let detail = 'Pick a notebook or a PDF and Mochi makes cards, a quiz and a mind map.'
+  if (rows.length) {
+    title = totalDue ? `${totalDue} flashcard${totalDue === 1 ? '' : 's'} due today` : 'You’re caught up on flashcards'
+    detail = weakest
+      ? `Weakest topic: ${weakest.weak[0]} in ${weakest.studySet.title}`
+      : 'Take a quiz and Mochi will spot the topics that need work.'
+  }
+
+  return (
+    <section className="mochi-panel flex flex-wrap items-center gap-4 p-5 sm:p-6" aria-labelledby="study-today-title">
+      <BookOpenCheck size={30} aria-hidden="true" style={{ color: 'var(--mochi-pink-dark)', flexShrink: 0 }} />
+      <div className="min-w-0 flex-1 basis-60">
+        <h2 id="study-today-title" className="mochi-page-title m-0 text-xl sm:text-2xl">{title}</h2>
+        <p className="m-0 mt-1 text-sm" style={{ color: 'var(--mochi-text-soft)' }}>{detail}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {!rows.length && (
+          <Link to="/review/new" className="flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold" style={{ ...primaryButton, textDecoration: 'none' }}>
+            <Plus size={16} aria-hidden="true" /> Make a study set
+          </Link>
+        )}
+        {weakest && (
+          <Link to={`/review/${weakest.studySet.id}/quiz?focus=weak`} className="rounded-xl px-4 py-2 text-sm font-semibold" style={{ ...ghostButton, textDecoration: 'none' }}>
+            Practice weak spots
+          </Link>
+        )}
+        {mostDue && (
+          <Link to={`/review/${mostDue.studySet.id}/cards`} className="rounded-xl px-4 py-2 text-sm font-bold" style={{ ...primaryButton, textDecoration: 'none' }}>
+            Study cards
+          </Link>
+        )}
+        {rows.length > 0 && !mostDue && !weakest && (
+          <Link to="/review" className="rounded-xl px-4 py-2 text-sm font-semibold" style={{ ...ghostButton, textDecoration: 'none' }}>
+            Open Review
+          </Link>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export default function DashboardPage() {
   const [now, setNow] = useState(() => new Date())
   const {
     notes, tasks, scheduleItems, scheduleSections, subjects,
-    loadNotes, loadTasks, loadSchedule, loadScheduleSections, loadSubjects,
+    studySets, flashcards, attempts, courses,
+    loadNotes, loadTasks, loadSchedule, loadScheduleSections, loadSubjects, loadReviewData,
     updateTask,
   } = useStore()
 
@@ -63,9 +165,15 @@ export default function DashboardPage() {
     loadSchedule()
     loadScheduleSections()
     loadSubjects()
+    loadReviewData()
     const timer = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(timer)
-  }, [loadNotes, loadTasks, loadSchedule, loadScheduleSections, loadSubjects])
+  }, [loadNotes, loadTasks, loadSchedule, loadScheduleSections, loadSubjects, loadReviewData])
+
+  const studySummary = useMemo(
+    () => summarizeStudySets({ studySets, flashcards, attempts, courses }),
+    [studySets, flashcards, attempts, courses],
+  )
 
   const todayStart = startOfDay(now)
   const todayName = DAY_NAMES[now.getDay()]
@@ -119,7 +227,7 @@ export default function DashboardPage() {
     ? `You have ${dueThisWeek.length} task${dueThisWeek.length === 1 ? '' : 's'} due this week.`
     : otherTasks.length > 0
       ? 'You have no tasks due this week. Want to stay ahead?'
-      : 'Wohoo! A free day today!'
+      : 'Wohoo! Your task list is clear.'
   const taskSupportingText = dueThisWeek.length === 0 && otherTasks.length === 0
     ? 'Use your time productively or rest as needed. Good job!'
     : null
@@ -134,9 +242,9 @@ export default function DashboardPage() {
         <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.85fr)]">
           <div className="mochi-panel relative overflow-hidden p-6 sm:p-8" style={{ minHeight: '302px' }}>
             <div className="flex items-start gap-4">
-              <img src={mochiDashboard} alt="Mochi relaxing at a school desk" style={{ width: '112px', height: '112px', objectFit: 'contain', imageRendering: 'pixelated', flexShrink: 0 }} />
-              <div className="min-w-0 pt-2">
-                <p className="mochi-page-title m-0 text-3xl sm:text-4xl">{getGreeting(now)}, Angel!</p>
+              <img src={mochiDashboard} alt="Mochi relaxing at a school desk" width="112" height="112" className="h-16 w-16 flex-shrink-0 sm:h-28 sm:w-28" style={{ objectFit: 'contain', imageRendering: 'pixelated' }} />
+              <div className="min-w-0 flex-1 pt-2">
+                <Greeting greeting={getGreeting(now)} />
                 <p className="mt-2 mb-0 text-sm sm:text-base" style={{ color: 'var(--mochi-text-soft)' }}>Here is your school desk for {todayName}.</p>
               </div>
             </div>
@@ -193,13 +301,15 @@ export default function DashboardPage() {
               )) : (
                 <Link to="/schedule" className="flex flex-col items-center rounded-2xl px-4 py-8 text-center" style={{ background: 'var(--mochi-hover)', border: '2px dashed var(--mochi-border)', color: 'inherit', textDecoration: 'none' }}>
                   <Clock3 size={28} style={{ color: 'var(--mochi-pink-dark)' }} />
-                  <span className="mt-3 text-sm font-bold">{activeScheduleSection ? 'No classes are scheduled today.' : 'Choose an active term first.'}</span>
-                  <span className="mt-1 text-xs" style={{ color: 'var(--mochi-text-soft)' }}>{activeScheduleSection ? 'Open Schedule to add one.' : 'Open Schedule and mark the current term with the check icon.'}</span>
+                  <span className="mt-3 text-sm font-bold">{activeScheduleSection ? 'No classes today' : 'Which term are you in?'}</span>
+                  <span className="mt-1 text-xs" style={{ color: 'var(--mochi-text-soft)' }}>{activeScheduleSection ? 'Enjoy the breather, or add a class in Schedule.' : 'In Schedule, open Your Sections and tick the circle next to your current term. Its classes will show here.'}</span>
                 </Link>
               )}
             </div>
           </section>
         </section>
+
+        <StudyToday summary={studySummary} />
 
         <section className="grid gap-7 xl:grid-cols-2">
           <section aria-labelledby="recent-notes-title">

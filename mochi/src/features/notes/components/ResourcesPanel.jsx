@@ -130,7 +130,7 @@ export default function ResourcesPanel({ noteId, resources = [], forceOpen = fal
       {showTrigger && (
         <button
           onClick={() => { setOpen((v) => !v); if (open) resetForm() }}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition"
           style={
             resources.length > 0
               ? { background: 'var(--mochi-peach)', border: '1.5px solid var(--mochi-peach-mid)', color: 'var(--mochi-peach-dark)' }
@@ -172,7 +172,7 @@ export default function ResourcesPanel({ noteId, resources = [], forceOpen = fal
                     onClick={(e) => { e.stopPropagation(); handleDelete(r.id) }}
                     className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
                     style={{ color: 'var(--mochi-text-muted)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = '#E05050')}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-danger)')}
                     onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}
                   >
                     <X size={11} />

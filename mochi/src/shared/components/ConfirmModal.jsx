@@ -25,9 +25,9 @@ export default function ConfirmModal({ title, message, confirmLabel = 'Delete', 
         <div className="flex items-center gap-3">
           <div
             className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: '#E0505022', border: '1.5px solid #E0505044' }}
+            style={{ background: 'color-mix(in srgb, var(--mochi-danger) 13%, transparent)', border: '1.5px solid color-mix(in srgb, var(--mochi-danger) 27%, transparent)' }}
           >
-            <Trash2 size={14} style={{ color: '#E05050' }} />
+            <Trash2 size={14} style={{ color: 'var(--mochi-danger)' }} />
           </div>
           <div>
             <p className="text-sm font-bold" style={{ color: 'var(--mochi-text)' }}>{title}</p>
@@ -40,7 +40,7 @@ export default function ConfirmModal({ title, message, confirmLabel = 'Delete', 
         <div className="flex items-center justify-end gap-2">
           <button
             onClick={onCancel}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition"
             style={{
               color: 'var(--mochi-text-soft)',
               border: '1.5px solid var(--mochi-border)',
@@ -53,14 +53,14 @@ export default function ConfirmModal({ title, message, confirmLabel = 'Delete', 
           </button>
           <button
             onClick={onConfirm}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all"
+            className="px-3 py-1.5 rounded-xl text-xs font-semibold transition"
             style={{
-              background: '#E0505018',
-              color: '#E05050',
-              border: '1.5px solid #E0505044',
+              background: 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)',
+              color: 'var(--mochi-danger)',
+              border: '1.5px solid color-mix(in srgb, var(--mochi-danger) 27%, transparent)',
             }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = '#E0505030')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = '#E0505018')}
+            onMouseEnter={(e) => (e.currentTarget.style.background = 'color-mix(in srgb, var(--mochi-danger) 19%, transparent)')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)')}
           >
             {confirmLabel}
           </button>

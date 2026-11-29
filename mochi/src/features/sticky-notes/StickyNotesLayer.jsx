@@ -22,7 +22,7 @@ function FmtBtn({ active, onMouseDown, children, colors }) {
   return (
     <button
       onMouseDown={onMouseDown}
-      className="w-5 h-5 flex items-center justify-center rounded transition-all"
+      className="w-5 h-5 flex items-center justify-center rounded transition"
       style={{
         background: active ? colors.border : 'transparent',
         color: colors.text,

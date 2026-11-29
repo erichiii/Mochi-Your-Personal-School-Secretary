@@ -1,7 +1,9 @@
 import { db } from './db'
+import { linkCoursesByName } from './courses'
+import { migrateDecksToSets } from './studySets'
 
 // A backup is one JSON file: every IndexedDB table plus Mochi's localStorage settings
-// (sticky notes, theme, Pomodoro, last open notebook).
+// (your name, sticky notes, theme, Pomodoro, last open notebook).
 const BACKUP_FORMAT = 'mochi-backup'
 const BACKUP_FORMAT_VERSION = 1
 const isMochiStorageKey = (key) => key.startsWith('mochi_') || key.startsWith('mochi.')
@@ -85,6 +87,17 @@ export const restoreBackup = async (backup) => {
       const rows = backup.tables[table.name]
       if (rows?.length) await table.bulkAdd(rows)
     }
+    // Backups from before Subjects existed get the same linking the v8 upgrade does.
+    if ((backup.dbVersion ?? 0) < 8) {
+      await linkCoursesByName({
+        courses: db.courses, schedule: db.schedule, tasks: db.tasks,
+        subjects: db.subjects, decks: db.decks, deckGroups: db.deckGroups,
+      })
+    }
+    // Backups from before the Review tab: decks become study sets.
+    if ((backup.dbVersion ?? 0) < 10) {
+      await migrateDecksToSets({ decks: db.decks, flashcards: db.flashcards, studySets: db.studySets })
+    }
   })
   try {
     Object.keys(readMochiStorage()).forEach((key) => window.localStorage.removeItem(key))
@@ -98,5 +111,5 @@ export const restoreBackup = async (backup) => {
 
 export const summarizeBackup = (backup) => {
   const count = (name) => backup.tables[name]?.length ?? 0
-  return `${count('notes')} notes, ${count('tasks')} tasks, ${count('flashcards')} flashcards, ${count('schedule')} classes`
+  return `${count('courses')} subjects, ${count('studySets')} study sets, ${count('notes')} notes, ${count('tasks')} tasks, ${count('flashcards')} flashcards, ${count('schedule')} classes`
 }

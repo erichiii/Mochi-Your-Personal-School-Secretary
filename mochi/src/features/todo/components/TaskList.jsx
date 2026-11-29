@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { Fragment, useEffect, useRef, useState } from 'react'
-import { Bell, Calendar, Check, Pencil, Tag, Timer, Trash2 } from 'lucide-react'
+import { Bell, Calendar, Check, Pencil, Plus, Tag, Timer, Trash2 } from 'lucide-react'
 import { computePriority, getPriorityBreakdown, priorityMeta } from '../../../shared/utils/priority'
 import useStore from '../../../app/store/useStore'
 
@@ -179,7 +179,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
           <div className="flex items-center gap-2.5">
             <button
               onClick={() => onToggleDone(task)}
-              className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center transition-all"
+              className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center transition"
               style={{ border: `1.5px solid ${meta.text}`, background: task.isDone ? meta.bg : 'transparent', color: meta.text }}
               title={task.isDone ? 'Mark incomplete' : 'Mark complete'}
             >
@@ -235,7 +235,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
           ) : (
             <button
               onClick={() => setCatEdit('select')}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold transition"
               style={{
                 maxWidth: '100%', overflow: 'hidden',
                 background: category ? 'var(--mochi-lavender)'      : 'transparent',
@@ -277,7 +277,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
           ) : (
             <button
               onClick={() => { setDateEdit(true); setTimeout(() => dateRef.current?.showPicker?.(), 60) }}
-              className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold transition"
               style={dateInfo
                 ? { background: DATE_TONE[dateInfo.tone].bg, color: DATE_TONE[dateInfo.tone].color, border: '1.5px solid transparent' }
                 : { background: 'transparent', color: 'var(--mochi-text-muted)', border: '1.5px solid var(--mochi-border)' }
@@ -354,7 +354,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
               <div className="relative">
                 <button
                   onClick={openReminder}
-                  className="p-1.5 rounded-lg transition-all"
+                  className="p-1.5 rounded-lg transition"
                   style={{ color: hasReminder ? 'var(--mochi-peach-dark)' : 'var(--mochi-text-muted)', background: hasReminder ? 'var(--mochi-peach)' : 'transparent' }}
                   title={hasReminder ? reminderLabel : 'Set reminder'}
                 >
@@ -363,7 +363,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
               </div>
               <button
                 onClick={() => startPomodoro(task.id)}
-                className="p-1.5 rounded-lg transition-all"
+                className="p-1.5 rounded-lg transition"
                 style={{ color: pomodoro.taskId === task.id ? 'var(--mochi-mint-dark)' : 'var(--mochi-text-muted)', background: pomodoro.taskId === task.id ? 'var(--mochi-mint)' : 'transparent' }}
                 title={pomodoro.taskId === task.id ? 'Pause or continue timer' : 'Start Pomodoro'}
               >
@@ -399,7 +399,7 @@ function TaskRow({ task, categories = [], onToggleDone, onDelete, onUpdate, onEd
 
 // ── TaskList ───────────────────────────────────────────────────────────────
 
-export default function TaskList({ tasks, categories = [], filter = 'all', mochiArrange = false, onToggleDone, onDelete, onUpdate, onEdit }) {
+export default function TaskList({ tasks, categories = [], filter = 'all', mochiArrange = false, onToggleDone, onDelete, onUpdate, onEdit, onAddTask }) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const tomorrow = today.getTime() + 86_400_000
@@ -415,7 +415,12 @@ export default function TaskList({ tasks, categories = [], filter = 'all', mochi
   if (filteredTasks.length === 0) {
     return (
       <div className="todo-task-empty">
-        <p>{tasks.length === 0 ? 'No tasks yet. Add your first one above.' : `No ${filter} tasks right now.`}</p>
+        <p>{tasks.length === 0 ? 'Nothing on your list yet. Add homework, a project or an exam to get started.' : `No ${filter} tasks right now.`}</p>
+        {tasks.length === 0 && onAddTask && (
+          <button type="button" onClick={onAddTask} className="todo-page__add-task">
+            <Plus size={12} aria-hidden="true" /> Add your first task
+          </button>
+        )}
       </div>
     )
   }

@@ -157,7 +157,7 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
                 key={n}
                 type="button"
                 onClick={() => setEffort(n)}
-                className="flex-1 py-1.5 rounded-full text-xs font-semibold transition-all"
+                className="flex-1 py-1.5 rounded-full text-xs font-semibold transition"
                 style={{
                   border: '1.5px solid',
                   borderColor: effort === n ? 'var(--mochi-mint-mid)' : 'var(--mochi-border)',
@@ -191,7 +191,7 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
       <div className="flex items-center gap-2">
         <button
           type="submit"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition"
           style={{ background: 'var(--mochi-mint)', color: 'var(--mochi-mint-dark)', border: '1.5px solid var(--mochi-mint-mid)' }}
         >
           {isEditing ? <><Check size={12} /> Save changes</> : <><Plus size={12} /> Add task</>}
@@ -199,7 +199,7 @@ export default function TaskForm({ onCreate, onUpdate, task = null, onCancel, ca
         <button
           type="button"
           onClick={handleCancel}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all"
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition"
           style={{ color: 'var(--mochi-text-muted)', border: '1.5px solid var(--mochi-border)' }}
         >
           <X size={12} /> Cancel

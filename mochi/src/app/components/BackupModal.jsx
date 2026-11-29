@@ -76,16 +76,16 @@ export default function BackupModal({ onClose }) {
         </div>
 
         {pendingBackup ? (
-          <div className="flex flex-col gap-3 rounded-2xl p-4" style={{ background: '#E0505012', border: '2px solid #E0505044' }}>
+          <div className="flex flex-col gap-3 rounded-2xl p-4" style={{ background: 'color-mix(in srgb, var(--mochi-danger) 7%, transparent)', border: '2px solid color-mix(in srgb, var(--mochi-danger) 27%, transparent)' }}>
             <div className="flex items-start gap-2">
-              <TriangleAlert size={18} style={{ color: '#E05050', flexShrink: 0, marginTop: 2 }} />
+              <TriangleAlert size={18} style={{ color: 'var(--mochi-danger)', flexShrink: 0, marginTop: 2 }} />
               <p className="m-0 text-xs" style={{ color: 'var(--mochi-text)' }}>
                 <strong>Restoring replaces everything currently in Mochi</strong> with <em>{pendingBackup.fileName}</em> ({summarizeBackup(pendingBackup.backup)}). Download a backup of your current data first if you might want it.
               </p>
             </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setPendingBackup(null)} disabled={busy} className="rounded-xl px-3 py-1.5 text-xs font-semibold" style={buttonStyle}>Cancel</button>
-              <button type="button" onClick={handleRestore} disabled={busy} className="rounded-xl px-3 py-1.5 text-xs font-semibold" style={{ background: '#E0505018', color: '#E05050', border: '1.5px solid #E0505044' }}>
+              <button type="button" onClick={handleRestore} disabled={busy} className="rounded-xl px-3 py-1.5 text-xs font-semibold" style={{ background: 'color-mix(in srgb, var(--mochi-danger) 9%, transparent)', color: 'var(--mochi-danger)', border: '1.5px solid color-mix(in srgb, var(--mochi-danger) 27%, transparent)' }}>
                 {busy ? 'Restoring…' : 'Replace my data'}
               </button>
             </div>
@@ -103,7 +103,7 @@ export default function BackupModal({ onClose }) {
         )}
 
         {status && (
-          <p role="status" className="m-0 text-xs font-semibold" style={{ color: status.tone === 'error' ? '#E05050' : 'var(--mochi-mint-dark)' }}>{status.text}</p>
+          <p role="status" className="m-0 text-xs font-semibold" style={{ color: status.tone === 'error' ? 'var(--mochi-danger)' : 'var(--mochi-mint-dark)' }}>{status.text}</p>
         )}
       </div>
     </div>,

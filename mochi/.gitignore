@@ -26,3 +26,14 @@ dist-ssr
 # Environment
 .env
 .env.local
+
+# Locally installed agent skills (npx skills add) — reinstall per machine
+.agents/
+.claude/
+skills-lock.json
+
+# Misc
+coverage
+*.tsbuildinfo
+.vite
+Thumbs.db

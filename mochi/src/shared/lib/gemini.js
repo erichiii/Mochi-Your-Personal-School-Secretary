@@ -408,3 +408,103 @@ ${text}`
     wrapError(e)
   }
 }
+
+// ── Study sets (Review tab) ───────────────────────────────────
+// Everything a study set makes (mind map, cards, quiz) shares one topic list, so each
+// card and question can be tagged with a topic and weak spots can be tracked per topic.
+const MAX_SOURCE_CHARS = 120_000
+const jsonModel = () => {
+  const key = import.meta.env.VITE_GEMINI_KEY
+  if (!key) throw new Error('Add VITE_GEMINI_KEY to your .env file')
+  return new GoogleGenerativeAI(key).getGenerativeModel({
+    model: 'gemini-2.5-flash',
+    generationConfig: { responseMimeType: 'application/json' },
+  })
+}
+const clip = (text) => (text.length > MAX_SOURCE_CHARS ? text.slice(0, MAX_SOURCE_CHARS) : text)
+const str = (v, max = 400) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+// Match an AI-returned topic to the set's topic list (case-insensitive); unknown → first topic.
+const pickTopic = (raw, topics) => topics.find((t) => t.toLowerCase() === str(raw).toLowerCase()) ?? topics[0] ?? 'General'
+const focusLine = (focusTopics) => (focusTopics?.length
+  ? `Focus ONLY on these topics the student is weak in: ${focusTopics.join('; ')}. Target the specific ideas they are likely confusing.\n`
+  : 'Spread items across all topics.\n')
+
+export const generateStudyOutline = async (text) => {
+  guardOnline()
+  try {
+    const result = await jsonModel().generateContent(
+      `You are Mochi, a study assistant. Read the study material and organise it for a student.
+Return JSON: {"title": string, "topics": [{"name": string, "summary": string, "points": [{"label": string, "detail": string}]}]}
+Rules:
+- title: short name for this material (max 6 words).
+- topics: 3 to 7 main topics, in a sensible learning order. name max 5 words, unique.
+- summary: one sentence explaining the topic.
+- points: 2 to 5 key ideas per topic. label max 6 words; detail one or two sentences.
+- Use only facts from the material.
+
+Material:
+${clip(text)}`)
+    const data = JSON.parse(result.response.text())
+    const seen = new Set()
+    const topics = (Array.isArray(data.topics) ? data.topics : [])
+      .map((t) => ({
+        name: str(t.name, 60),
+        summary: str(t.summary),
+        points: (Array.isArray(t.points) ? t.points : []).map((p) => ({ label: str(p.label, 80), detail: str(p.detail) })).filter((p) => p.label).slice(0, 6),
+      }))
+      .filter((t) => t.name && !seen.has(t.name.toLowerCase()) && seen.add(t.name.toLowerCase()))
+      .slice(0, 8)
+    if (topics.length === 0) throw new Error("Mochi couldn't find clear topics in this material. Try adding more content.")
+    return { title: str(data.title, 80) || 'Study set', topics }
+  } catch (e) {
+    wrapError(e)
+  }
+}
+
+export const generateTopicCards = async (text, topics, count = 10, focusTopics = []) => {
+  guardOnline()
+  try {
+    const result = await jsonModel().generateContent(
+      `You are Mochi. Create exactly ${count} flashcards from the study material.
+Return a JSON array: [{"front": string, "back": string, "topic": string}]
+- topic must be exactly one of: ${JSON.stringify(topics)}
+${focusLine(focusTopics)}- front: a specific, testable question or term. back: the answer in 1-2 sentences.
+- Vary types: definitions, comparisons, cause/effect, applications. No duplicates.
+
+Material:
+${clip(text)}`)
+    const data = JSON.parse(result.response.text())
+    return (Array.isArray(data) ? data : [])
+      .map((c) => ({ front: str(c.front), back: str(c.back, 600), topic: pickTopic(c.topic, topics) }))
+      .filter((c) => c.front && c.back)
+  } catch (e) {
+    wrapError(e)
+  }
+}
+
+export const generateTopicQuiz = async (text, topics, count = 8, focusTopics = []) => {
+  guardOnline()
+  try {
+    const result = await jsonModel().generateContent(
+      `You are Mochi. Create exactly ${count} multiple-choice questions from the study material.
+Return a JSON array: [{"question": string, "options": [string, string, string, string], "answer": number, "explanation": string, "topic": string}]
+- answer is the 0-based index of the single correct option.
+- topic must be exactly one of: ${JSON.stringify(topics)}
+${focusLine(focusTopics)}- Distractors must be plausible (common misconceptions), not silly.
+- explanation: 1-2 sentences on why the answer is right and what the trap was.
+- Mix recall and reasoning questions. Vary which position holds the correct answer.
+
+Material:
+${clip(text)}`)
+    const data = JSON.parse(result.response.text())
+    return (Array.isArray(data) ? data : [])
+      .map((q) => {
+        const options = (Array.isArray(q.options) ? q.options : []).map((o) => str(o, 200)).filter(Boolean).slice(0, 4)
+        const answer = Number(q.answer)
+        return { question: str(q.question, 500), options, answer, explanation: str(q.explanation, 600), topic: pickTopic(q.topic, topics) }
+      })
+      .filter((q) => q.question && q.options.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length)
+  } catch (e) {
+    wrapError(e)
+  }
+}

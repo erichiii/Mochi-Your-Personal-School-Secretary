@@ -1,0 +1,65 @@
+# Mochi UI/UX roadmap
+
+Based on a design critique of the running app (Nov 2026) against the impeccable,
+web-interface-guidelines and frontend-design skills, plus a competitor scan
+(MyStudyLife, Knowt, Quizlet, StudyFetch, Notion, Todoist).
+
+**What stays:** the pink pixel-mascot world, Fredoka, the cat mascots and celebration GIFs,
+the hot-pink sidebar, the friendly voice. Every phase refines this look; none replaces it.
+
+**Why Mochi, in one line:** the only study app where your schedule, tasks, notes and review
+know about each other, free and private on your device. Each phase moves that promise
+closer to what the app actually does.
+
+---
+
+## Phase 1: Foundations and the first connection (done in this pass)
+
+Goal: fix what makes the app feel unfinished, and make the dashboard show the first link
+between features.
+
+- [x] **Accessibility:** a themed keyboard focus ring app-wide, `prefers-reduced-motion`
+      support, `color-scheme` per theme, themed text selection, a `theme-color` meta tag.
+- [x] **Explicit transitions:** `transition-all` replaced with the default `transition` (no more "animate everything").
+- [x] **State colour tokens:** `--mochi-danger`, `--mochi-warning` and `--mochi-success`,
+      with dark-mode variants, replace about 50 hardcoded reds and greens. The old red was below 4.5:1 contrast on white.
+- [x] **Loading state:** routes and Review show the loading mascot instead of a blank pink pane.
+- [x] **Personal greeting:** the hardcoded "Angel!" is gone. Mochi asks for your name inline,
+      and you can change it by clicking it. Long greetings now wrap on phones.
+- [x] **Dashboard "Study today":** due flashcards and your weakest topic appear on the
+      dashboard, linking straight into practice. This is the first cross-feature link.
+- [x] **Plain copy:** the schedule empty state says how to pick a term, To-do's empty state has an
+      Add task button, and loading copy uses "…".
+- [x] **Review cards:** the one-sided colour bar is replaced by a subject colour dot (an impeccable ban).
+- [x] **Cleanup:** the unused Vite template files (`App.css`, `hero.png`, `react.svg`, `vite.svg`) and the unused Modak font are removed.
+
+## Phase 2: One component vocabulary
+
+Goal: every page looks like the same app. Today each page invents its own header, buttons,
+tabs and gutters.
+
+- `PageHeader` (mascot + title + actions) shared by Notes, Review, To-do and Schedule, with one
+  page background and one content width.
+- Shared `Button` (primary / secondary / ghost), `Tabs`, `Chip` and `Panel` primitives. They replace
+  most of the ~640 inline `style={{}}` blocks and the 25 `onMouseEnter` hover hacks.
+- Update `skills/mochi-ui/SKILL.md` to the real tokens (it still describes the old pastel/Fraunces look).
+- Motion with `motion`, only where it shows a state change: card flip, task check-off,
+  tab/route crossfade, list add/remove. 150–250 ms, reduced-motion aware.
+- Skeletons for list loading, plus toasts with Undo for deletes.
+
+## Phase 3: Connected studying (the differentiator)
+
+- Exam-aware study plans: mark a task as an exam, link a study set, and Mochi spreads review
+  sessions into free slots in your class schedule. This finishes `/studyplan` and adds it to the nav.
+- Dashboard becomes a real "Today": next class, what's due, and today's study session.
+- "Make a study set" button inside the note editor (the AI panel is currently unreachable).
+- Mind-map positions saved.
+- Works without an AI key: manual cards and quiz questions are first-class.
+
+## Phase 4: Reach
+
+- Phone layout: bottom tab bar, a review-first mobile view, safe-area insets.
+- PWA: install, offline cache, deadline and due-review notifications.
+- Quick capture (Ctrl/⌘ K) for tasks, notes and cards from anywhere.
+- Anki / Quizlet import and export.
+- Optional sync (Supabase plan) for multi-device use.

@@ -71,7 +71,7 @@ function ColorPicker({ value, onChange }) {
           <button
             key={c}
             onClick={() => onChange(c)}
-            className="w-4 h-4 rounded-full transition-all"
+            className="w-4 h-4 rounded-full transition"
             style={{
               background: col.text,
               outline: value === c ? `2px solid ${col.text}` : '2px solid transparent',
@@ -91,6 +91,7 @@ export default function SchedulePage() {
     createScheduleItem, updateScheduleItem, deleteScheduleItem,
     scheduleSections, loadScheduleSections,
     createScheduleSection, updateScheduleSection, deleteScheduleSection, setActiveScheduleSection,
+    courses, loadCourses,
   } = useStore()
 
   // Active section (null = "All")
@@ -135,7 +136,8 @@ export default function SchedulePage() {
   useEffect(() => {
     loadSchedule()
     loadScheduleSections()
-  }, [loadSchedule, loadScheduleSections])
+    loadCourses()
+  }, [loadSchedule, loadScheduleSections, loadCourses])
 
   useEffect(() => {
     if (!showGenerator) return undefined
@@ -365,6 +367,7 @@ export default function SchedulePage() {
   // ── Render ─────────────────────────────────────────────────
   return (
     <>
+    <datalist id="mochi-subject-options">{courses.filter((c) => !c.archived).map((c) => <option key={c.id} value={c.name} />)}</datalist>
     <div className="schedule-page h-full flex overflow-hidden" style={{ background: 'var(--mochi-cream)' }}>
 
       {/* ── Left panel ── */}
@@ -382,7 +385,7 @@ export default function SchedulePage() {
               setShowNewSection(true)
               setNewSectionColor(SECTION_COLOR_CYCLE[scheduleSections.length % SECTION_COLOR_CYCLE.length])
             }}
-            className="p-1 rounded-lg transition-all"
+            className="p-1 rounded-lg transition"
             style={{ color: 'var(--mochi-text-muted)' }}
             onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-text)')}
             onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}
@@ -423,7 +426,7 @@ export default function SchedulePage() {
             ) : (
               <div
                 key={section.id}
-                className="group flex items-center gap-2 w-full px-3 py-2 rounded-xl transition-all cursor-pointer"
+                className="group flex items-center gap-2 w-full px-3 py-2 rounded-xl transition cursor-pointer"
                 style={isActive
                   ? { background: colors.bg, border: `1.5px solid ${colors.border}` }
                   : { background: 'transparent', border: '1.5px solid transparent' }}
@@ -437,7 +440,7 @@ export default function SchedulePage() {
                 </span>
                 <button
                   onClick={(e) => { e.stopPropagation(); setActiveScheduleSection(section.id) }}
-                  className="p-0.5 rounded transition-all"
+                  className="p-0.5 rounded transition"
                   title={section.isActive ? 'Active term' : 'Set as active term'}
                   aria-label={section.isActive ? `${section.name} is the active term` : `Set ${section.name} as the active term`}
                   style={{ color: section.isActive ? 'var(--mochi-pink-dark)' : 'var(--mochi-text-muted)', opacity: section.isActive ? 1 : 0.55 }}
@@ -446,16 +449,16 @@ export default function SchedulePage() {
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); startEditSection(section) }}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded transition-all"
+                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded transition"
                   style={{ color: isActive ? colors.text : 'var(--mochi-text-muted)' }}
                 >
                   <Pencil size={10} />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); handleDeleteSection(section.id) }}
-                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded transition-all"
+                  className="opacity-0 group-hover:opacity-100 p-0.5 rounded transition"
                   style={{ color: isActive ? colors.text : 'var(--mochi-text-muted)' }}
-                  onMouseEnter={(ev) => (ev.currentTarget.style.color = '#E05050')}
+                  onMouseEnter={(ev) => (ev.currentTarget.style.color = 'var(--mochi-danger)')}
                   onMouseLeave={(ev) => (ev.currentTarget.style.color = isActive ? colors.text : 'var(--mochi-text-muted)')}
                 >
                   <Trash2 size={10} />
@@ -528,7 +531,7 @@ export default function SchedulePage() {
             onDragOver={(e) => { e.preventDefault(); setIsDragOver(true) }}
             onDragLeave={() => setIsDragOver(false)}
             onDrop={handleDrop}
-            className="flex flex-col items-center justify-center gap-2 rounded-2xl cursor-pointer transition-all"
+            className="flex flex-col items-center justify-center gap-2 rounded-2xl cursor-pointer transition"
             style={{
               minHeight: '130px',
               border: `2px dashed ${isDragOver ? 'var(--mochi-peach-mid)' : 'var(--mochi-border)'}`,
@@ -666,6 +669,7 @@ export default function SchedulePage() {
               />
               <input
                 value={addForm.subject}
+                list="mochi-subject-options"
                 onChange={(e) => setAddForm((f) => ({ ...f, subject: e.target.value }))}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleAddRow(); if (e.key === 'Escape') setShowAddForm(false) }}
                 placeholder="Subject / class name"
@@ -715,6 +719,7 @@ export default function SchedulePage() {
                           />
                           <input
                             value={editForm.subject}
+                            list="mochi-subject-options"
                             onChange={(e) => setEditForm((f) => ({ ...f, subject: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit() }}
                             style={{ ...fieldStyle, flex: 1 }}
@@ -736,7 +741,7 @@ export default function SchedulePage() {
                         </div>
                       ) : (
                         <div
-                          className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all"
+                          className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition"
                           style={{ background: 'var(--mochi-surface)', border: '1.5px solid var(--mochi-border)' }}
                           onMouseEnter={(e) => (e.currentTarget.style.borderColor = colors.border)}
                           onMouseLeave={(e) => (e.currentTarget.style.borderColor = 'var(--mochi-border)')}
@@ -753,7 +758,7 @@ export default function SchedulePage() {
                               {item.room}
                             </span>
                           )}
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0">
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition flex-shrink-0">
                             <button onClick={() => startEdit(item)} className="p-1.5 rounded-lg"
                               style={{ color: 'var(--mochi-text-muted)' }}
                               onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-text)')}
@@ -762,7 +767,7 @@ export default function SchedulePage() {
                             </button>
                             <button onClick={() => deleteScheduleItem(item.id)} className="p-1.5 rounded-lg"
                               style={{ color: 'var(--mochi-text-muted)' }}
-                              onMouseEnter={(e) => (e.currentTarget.style.color = '#E05050')}
+                              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-danger)')}
                               onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}>
                               <Trash2 size={12} />
                             </button>
@@ -790,6 +795,7 @@ export default function SchedulePage() {
                           />
                           <input
                             value={pendingEditForm.subject}
+                            list="mochi-subject-options"
                             onChange={(e) => setPendingEditForm((f) => ({ ...f, subject: e.target.value }))}
                             onKeyDown={(e) => { if (e.key === 'Enter') savePendingEdit(); if (e.key === 'Escape') setEditingPendingId(null) }}
                             style={{ ...fieldStyle, flex: 1 }}
@@ -811,7 +817,7 @@ export default function SchedulePage() {
                         </div>
                       ) : (
                         <div
-                          className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all"
+                          className="group flex items-center gap-3 px-4 py-2.5 rounded-xl transition"
                           style={{ background: 'var(--mochi-peach)', border: `1.5px solid ${colors.border}` }}
                         >
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0"
@@ -830,7 +836,7 @@ export default function SchedulePage() {
                               {item.room}
                             </span>
                           )}
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0">
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition flex-shrink-0">
                             <button onClick={() => startEditPending(item)} className="p-1.5 rounded-lg"
                               style={{ color: 'var(--mochi-peach-dark)' }}
                               onMouseEnter={(e) => (e.currentTarget.style.opacity = '0.7')}
@@ -839,7 +845,7 @@ export default function SchedulePage() {
                             </button>
                             <button onClick={() => deletePending(item.tempId)} className="p-1.5 rounded-lg"
                               style={{ color: 'var(--mochi-peach-dark)' }}
-                              onMouseEnter={(e) => (e.currentTarget.style.color = '#E05050')}
+                              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-danger)')}
                               onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-peach-dark)')}>
                               <Trash2 size={12} />
                             </button>
@@ -919,7 +925,7 @@ export default function SchedulePage() {
           {parseError && <p className="schedule-generator-modal__error"><AlertCircle size={14} />{parseError}</p>}
 
           <button type="button" className="schedule-generator-modal__submit" onClick={generateFromImage} disabled={parsing}>
-            {parsing ? <><Loader2 size={17} className="animate-spin" />Generating Schedule...</> : <><Sparkles size={17} />Generate Schedule</>}
+            {parsing ? <><Loader2 size={17} className="animate-spin" />Generating schedule…</> : <><Sparkles size={17} />Generate Schedule</>}
           </button>
         </div>
       </div>

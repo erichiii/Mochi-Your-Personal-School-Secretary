@@ -9,14 +9,6 @@
 }
 
 @font-face {
-  font-family: 'Modak';
-  src: url('./assets/fonts/Modak-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
   font-family: 'Proxima Nova';
   src: url('./assets/fonts/proxima_nova.ttf') format('truetype');
   font-weight: 400;
@@ -61,6 +53,14 @@
   --mochi-sky: #f0e3ff;
   --mochi-sky-mid: #cb6ce6;
   --mochi-sky-dark: #703a91;
+
+  /* States: text-safe (≥4.5:1) on surface; tint with color-mix for fills */
+  --mochi-danger: #c8364a;
+  --mochi-warning: #a65f00;
+  --mochi-success: #17805a;
+  --mochi-focus: var(--mochi-lavender-dark);
+  color-scheme: light;
+
   --font-display: 'Fredoka', sans-serif;
   --font-body: 'Fredoka', sans-serif;
   --radius-sm: 0.625rem;
@@ -108,6 +108,11 @@
     --mochi-sky: #48265b;
     --mochi-sky-mid: #cb6ce6;
     --mochi-sky-dark: #e7b6ff;
+
+    --mochi-danger: #ff8fa0;
+    --mochi-warning: #ffc266;
+    --mochi-success: #6ee0a8;
+    color-scheme: dark;
 }
 
 /* ── Base ──────────────────────────────────────────────────── */
@@ -618,12 +623,6 @@ body {
 }
 .pressable:active { transform: scale(0.96); opacity: 0.85; }
 
-/* ── Input focus ───────────────────────────────────────────── */
-input:focus, select:focus {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--mochi-mint-mid);
-}
-
 /* ── Scrollbar ─────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 3px; height: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -843,12 +842,17 @@ button {
 
 button:not(:disabled):hover { transform: translateY(-1px); }
 button:not(:disabled):active { transform: translate(1px, 1px); }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
-  outline: 3px solid var(--mochi-lavender-mid);
+:where(button, a, summary, select, input[type="checkbox"], input[type="radio"], [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--mochi-focus);
   outline-offset: 3px;
 }
 
-input:focus, select:focus, textarea:focus {
+::selection {
+  background: var(--mochi-pink-mid);
+  color: #fff;
+}
+
+input:not([type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus {
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--mochi-pink-mid) 42%, transparent);
 }
@@ -862,6 +866,57 @@ input:focus, select:focus, textarea:focus {
   font-family: var(--font-display);
   font-weight: var(--font-weight-bold);
   color: var(--mochi-text);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* The student's name in the dashboard greeting: click to change it */
+.dashboard-name-button {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--mochi-pink-dark);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted transparent;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 2px;
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+
+.dashboard-name-button:not(:disabled):hover {
+  transform: none;
+  text-decoration-color: currentColor;
+}
+
+/* Route / data loading: the sleepy mascot instead of a blank pane */
+.mochi-loading {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--mochi-text-soft);
+  font-weight: var(--font-weight-semibold);
+  animation: fadeSlideIn var(--dur-base) var(--ease-out) 200ms both;
+}
+
+.mochi-loading img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .mochi-panel {
@@ -1078,8 +1133,8 @@ input:focus, select:focus, textarea:focus {
 .todo-page__header img { width: 4.3rem !important; height: 4.3rem !important; }
 .todo-page__heading-copy h1 { margin: 0; color: var(--mochi-text); font-family: var(--font-display); font-size: clamp(2.35rem, 4vw, 3.45rem); font-weight: 700; line-height: 0.96; }
 .todo-page__heading-copy p { display: none; }
-.todo-page__add-task { display: inline-flex; align-items: center; gap: 0.5rem; border: 2px solid var(--mochi-border); border-radius: 999px; padding: 0.72rem 1.1rem; background: var(--mochi-pink-mid); color: #fff; font-size: 0.9rem; font-weight: 700; box-shadow: none; transition: transform .18s ease, background .18s ease; }
-.todo-page__add-task:hover { background: var(--mochi-border); transform: translateY(-1px); }
+.todo-page__add-task { display: inline-flex; align-items: center; gap: 0.5rem; border: 2px solid var(--mochi-border); border-radius: 999px; padding: 0.72rem 1.1rem; background: var(--mochi-pink-dark); color: #fff; font-size: 0.9rem; font-weight: 700; box-shadow: none; transition: transform .18s ease, background .18s ease; }
+.todo-page__add-task:hover { background: color-mix(in srgb, var(--mochi-pink-dark) 88%, var(--mochi-text)); transform: translateY(-1px); }
 .todo-page__add-task:active { transform: translateY(1px); }
 .todo-page__form { padding: 1.25rem; border: 2px solid var(--mochi-border); border-radius: 1rem; background: var(--mochi-surface); box-shadow: var(--shadow-soft); }
 .task-form__effort { display: none; }
@@ -1135,8 +1190,8 @@ input:focus, select:focus, textarea:focus {
 .task-list-completed-divider td { padding-top: 0.15rem !important; padding-bottom: 0.15rem !important; background: transparent !important; }
 .task-list-completed-divider td > div > div { background: rgba(247, 104, 160, 0.25) !important; }
 .task-list-completed-divider span { color: var(--mochi-text-muted) !important; font-size: 0.58rem !important; letter-spacing: 0.06em !important; }
-.todo-task-empty { display: grid; place-items: center; min-height: 11rem; border: 2px dashed var(--mochi-border); border-radius: 1rem; background: #fff0f9; color: var(--mochi-text-muted); text-align: center; }
-.todo-task-empty p { margin: 0; padding: 1.5rem; font-size: 0.92rem; font-weight: 600; }
+.todo-task-empty { display: grid; place-items: center; align-content: center; gap: 0.75rem; min-height: 11rem; padding: 1.5rem; border: 2px dashed var(--mochi-border); border-radius: 1rem; background: var(--mochi-hover); color: var(--mochi-text-soft); text-align: center; }
+.todo-task-empty p { margin: 0; font-size: 0.92rem; font-weight: 600; }
 
 /* Task completion celebration */
 .task-celebration { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1.25rem; pointer-events: none; }

@@ -296,7 +296,7 @@ function PlanView({ plan, planData, onPushTodo, onDelete }) {
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => { onDelete(plan); setMenuOpen(false) }}
                   className="w-full text-left flex items-center gap-2 px-3 py-1.5 text-xs font-semibold"
-                  style={{ color: '#E05050' }}
+                  style={{ color: 'var(--mochi-danger)' }}
                   onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--mochi-cream)')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
@@ -560,7 +560,7 @@ export default function StudyPlanPage() {
                 onClick={() => { setActivePlanId(plan.id); setShowForm(false) }}
                 onMouseEnter={() => setHoveredId(plan.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className="flex items-start gap-2 px-2.5 py-2.5 rounded-xl cursor-pointer transition-all"
+                className="flex items-start gap-2 px-2.5 py-2.5 rounded-xl cursor-pointer transition"
                 style={isActive
                   ? { background: 'var(--mochi-sky)', border: '1.5px solid var(--mochi-sky-mid)' }
                   : { border: '1.5px solid transparent', background: isHovered ? 'var(--mochi-cream)' : 'transparent' }
@@ -587,7 +587,7 @@ export default function StudyPlanPage() {
                     onClick={(e) => { e.stopPropagation(); handleDelete(plan) }}
                     className="p-0.5 rounded flex-shrink-0 mt-0.5"
                     style={{ color: 'var(--mochi-text-muted)' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.color = '#E05050')}
+                    onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--mochi-danger)')}
                     onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--mochi-text-muted)')}
                   >
                     <Trash2 size={11} />

@@ -718,7 +718,7 @@ export default function EditorPane({ notebookId = null }) {
             <span className="flex items-center gap-1 text-[10px]" style={{ color: 'var(--mochi-text-muted)' }}>
               {saveStatus === 'saving' && <><Loader2 size={10} className="animate-spin" />Saving…</>}
               {saveStatus === 'saved' && <><CheckCheck size={10} style={{ color: 'var(--mochi-mint-dark)' }} /><span style={{ color: 'var(--mochi-mint-dark)' }}>Saved</span></>}
-              {saveStatus === 'error' && <><AlertCircle size={10} style={{ color: '#E05050' }} /><span style={{ color: '#E05050' }}>Save failed</span></>}
+              {saveStatus === 'error' && <><AlertCircle size={10} style={{ color: 'var(--mochi-danger)' }} /><span style={{ color: 'var(--mochi-danger)' }}>Save failed</span></>}
             </span>
           </div>
           <nav className="notes-study-tabs" aria-label="Study views">
@@ -815,7 +815,7 @@ export default function EditorPane({ notebookId = null }) {
         <div className="notes-mochi-menu fade-in" role="dialog" aria-label="Let Mochi help">
           <div className="notes-mochi-menu__heading"><Sparkles size={15} /> Let Mochi help</div>
           <button type="button" onClick={() => requestOrganizeNotes()}>Organize my notes</button>
-          <button type="button" onClick={suggestVisuals} disabled={isSuggestingVisuals}>{isSuggestingVisuals ? 'Finding helpful visuals...' : 'Suggest where visuals would help'}</button>
+          <button type="button" onClick={suggestVisuals} disabled={isSuggestingVisuals}>{isSuggestingVisuals ? 'Finding helpful visuals…' : 'Suggest where visuals would help'}</button>
           <button type="button" onClick={() => createMochiTab('primer')}>Create primer from my notes/resources</button>
           <button type="button" onClick={() => createMochiTab('reviewer')}>Create reviewer from my notes/resources</button>
           <button type="button" onClick={() => createMochiTab('test')}>Create practice test from my notes/resources</button>
@@ -869,7 +869,7 @@ export default function EditorPane({ notebookId = null }) {
         <div className="notes-module-preparing" role="status" aria-live="polite">
           <div className="notes-module-preparing__card">
             <img src={mochiLoading} alt="Mochi preparing your study materials" />
-            <h2>Mochi is preparing {preparationTitle}...</h2>
+            <h2>Mochi is preparing {preparationTitle}…</h2>
             <ul>
               {PREPARATION_STEPS.filter((step) => preparingSteps.includes(step.id)).map((step) => {
                 const status = getPreparationStatus(step)
