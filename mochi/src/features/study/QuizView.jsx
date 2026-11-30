@@ -106,7 +106,7 @@ function QuizPlayer({ setId, data, pool, scopeLabel, onClearScope, onEdit }) {
     if (!q || answer) return
     const correct = picked === q.answer
     setAnswers((a) => ({ ...a, [q.id]: { picked, correct } }))
-    recordAttempt({ setId, topic: q.topic, itemType: 'quiz', itemId: q.id, correct })
+    recordAttempt({ setId, topic: q.topic, itemType: 'quiz', itemId: q.id, correct, picked })
   }
 
   const goNext = () => {

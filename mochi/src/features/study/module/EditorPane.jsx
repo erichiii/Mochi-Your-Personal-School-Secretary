@@ -187,8 +187,9 @@ export default function EditorPane({ notebookId = null, tab: studyTab = 'notes',
       return
     }
 
-    // Detailed and Key concepts are two saved versions of the module's notes.
-    const loadedKey = `${activeNote.id}:${noteMode}`
+    // Detailed and Key concepts are two saved versions of the module's notes. A lesson Mochi
+    // writes (lessonAt) replaces them, so it reloads too.
+    const loadedKey = `${activeNote.id}:${noteMode}:${activeNote.lessonAt ?? 0}`
     if (lastLoadedId.current !== loadedKey) {
       const content = activeNote.noteVariants?.[noteMode] ?? activeNote.content
       editor.commands.setContent(content || '', false)

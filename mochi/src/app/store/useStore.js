@@ -3,6 +3,8 @@ import { db } from '../../shared/lib/db'
 import { courseKey, nextCourseColor } from '../../shared/lib/courses'
 import { schedule as scheduleReview } from '../../shared/lib/srs'
 import { emptyTopics } from '../../shared/lib/studySets'
+import { outlineHtml } from '../../shared/lib/reviewPlan'
+import { dayKey } from '../../shared/lib/studyPlanner'
 
 const CELEBRATION_GIFS = [
   'chu.gif', 'dance.gif', 'eyy.gif', 'good.gif', 'happy.gif', 'hehe.gif',
@@ -326,6 +328,62 @@ const useStore = create((set, get) => ({
     await get().loadNotes()
   },
   setActiveNote: (id) => set({ activeNoteId: id }),
+  // Mochi wrote this module's lesson: it replaces the notes (the open editor reloads on lessonAt).
+  writeLesson: async (noteId, html) => {
+    await db.notes.update(noteId, { content: html, noteVariants: { long: html }, lessonAt: Date.now(), updatedAt: Date.now() })
+    await get().loadNotes()
+  },
+  // The "Ask Mochi" conversation for a module. Doesn't count as editing the module.
+  saveChat: async (noteId, chat) => {
+    await db.notes.update(noteId, { chat })
+    set({ notes: get().notes.map((n) => (n.id === noteId ? { ...n, chat } : n)) })
+  },
+
+  // ── Review with Mochi ─────────────────────────────────────
+  // One module per session, plus a task whose steps are the sessions (your tracker).
+  startReview: async (notebookId, { goal, plan, sourceText, materials = [] }) => {
+    const notebook = await db.subjects.get(notebookId)
+    if (!notebook) throw new Error('That notebook no longer exists.')
+    const course = notebook.courseId != null ? await db.courses.get(notebook.courseId) : null
+    const now = Date.now()
+    if (materials.length) {
+      await db.notes.add({ title: `${plan.title} materials`, content: '', resources: materials, subjectId: notebookId, isPinned: false, createdAt: now, updatedAt: now })
+    }
+    const sessions = []
+    for (const [i, s] of plan.sessions.entries()) {
+      const noteId = await db.notes.add({ title: s.title, content: outlineHtml(s), subjectId: notebookId, isPinned: false, createdAt: now + i + 1, updatedAt: now + i + 1 })
+      sessions.push({ ...s, noteId, stepId: crypto.randomUUID(), done: false, score: null })
+    }
+    const taskId = await get().createTask({
+      title: plan.title,
+      additionalNotes: goal,
+      myDay: dayKey(now),
+      ...(course ? { category: course.name } : {}),
+      steps: sessions.map((s) => ({ id: s.stepId, title: s.title, done: false })),
+    })
+    await db.subjects.update(notebookId, { review: { goal, title: plan.title, minutes: plan.minutes, sourceText, taskId, sessions, createdAt: now } })
+    await Promise.all([get().loadNotes(), get().loadSubjects()])
+    return sessions[0].noteId
+  },
+  setSessionDone: async (notebookId, noteId, done, score) => {
+    const review = (await db.subjects.get(notebookId))?.review
+    const session = review?.sessions.find((s) => s.noteId === noteId)
+    if (!session) return
+    const sessions = review.sessions.map((s) => (s === session ? { ...s, done, ...(score !== undefined ? { score } : {}) } : s))
+    await db.subjects.update(notebookId, { review: { ...review, sessions } })
+    await get().loadSubjects()
+    const task = review.taskId != null ? await db.tasks.get(review.taskId) : null
+    if (task) {
+      const steps = (task.steps ?? []).map((st) => (st.id === session.stepId ? { ...st, done } : st))
+      const allDone = steps.length > 0 && steps.every((st) => st.done)
+      await get().updateTask(task.id, { steps, ...(allDone !== Boolean(task.isDone) ? { isDone: allDone } : {}) })
+    }
+  },
+  // Removes the plan; its modules and task stay.
+  endReview: async (notebookId) => {
+    await db.subjects.update(notebookId, { review: null })
+    await get().loadSubjects()
+  },
 
   // ── Study sets (Review tab) ───────────────────────────────
   studySets: [],
@@ -426,8 +484,9 @@ const useStore = create((set, get) => ({
     await get().loadQuizQuestions()
   },
   // Logs one answer (quiz) or rating (card) for weak-spot tracking.
-  recordAttempt: async ({ setId, topic, itemType, itemId, correct }) => {
+  recordAttempt: async ({ setId, topic, itemType, itemId, correct, picked }) => {
     const row = { setId, topic, itemType, itemId, correct: Boolean(correct), at: Date.now() }
+    if (Number.isInteger(picked)) row.picked = picked
     row.id = await db.attempts.add(row)
     set({ attempts: [...get().attempts, row] })
   },

@@ -3,10 +3,10 @@ import { GoogleGenerativeAI } from '@google/generative-ai'
 // AI features need a Gemini key in mochi/.env. Without one, everything else still works.
 export const aiAvailable = Boolean(import.meta.env.VITE_GEMINI_KEY)
 
-const getModel = () => {
+const getModel = (options = {}) => {
   const key = import.meta.env.VITE_GEMINI_KEY
   if (!key) throw new Error('AI isn’t set up in this copy of Mochi. Add a Gemini key (VITE_GEMINI_KEY) to mochi/.env to use it.')
-  return new GoogleGenerativeAI(key).getGenerativeModel({ model: 'gemini-2.5-flash' })
+  return new GoogleGenerativeAI(key).getGenerativeModel({ model: 'gemini-2.5-flash', ...options })
 }
 
 const parseJSON = (raw) => {
@@ -354,7 +354,7 @@ ${clip(text)}`)
   }
 }
 
-export const generateTopicQuiz = async (text, topics, count = 8, focusTopics = []) => {
+export const generateTopicQuiz = async (text, topics, count = 8, focusTopics = [], goal = '') => {
   guardOnline()
   try {
     const result = await jsonModel().generateContent(
@@ -362,7 +362,8 @@ export const generateTopicQuiz = async (text, topics, count = 8, focusTopics = [
 Return a JSON array: [{"question": string, "options": [string, string, string, string], "answer": number, "explanation": string, "topic": string}]
 - answer is the 0-based index of the single correct option.
 - topic must be exactly one of: ${JSON.stringify(topics)}
-${focusLine(focusTopics)}- Distractors must be plausible (common misconceptions), not silly.
+${focusLine(focusTopics)}${goal ? `- The student is preparing for: ${goal}. Match the style and difficulty of that exam or goal.
+` : ''}- Distractors must be plausible (common misconceptions), not silly.
 - explanation: 1-2 sentences on why the answer is right and what the trap was.
 - Mix recall and reasoning questions. Vary which position holds the correct answer.
 
@@ -376,6 +377,83 @@ ${clip(text)}`)
         return { question: str(q.question, 500), options, answer, explanation: str(q.explanation, 600), topic: pickTopic(q.topic, topics) }
       })
       .filter((q) => q.question && q.options.length >= 2 && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length)
+  } catch (e) {
+    wrapError(e)
+  }
+}
+
+
+// ── Review with Mochi ─────────────────────────────────────────
+// A study plan for one sitting: sessions in learning order, each with the concepts it teaches.
+export const generateReviewPlan = async ({ goal, minutes, material }) => {
+  guardOnline()
+  try {
+    const result = await jsonModel().generateContent(
+      `You are Mochi, a study coach. A student wants to review using the material below.
+Goal: ${goal}
+Time available: about ${minutes} minutes, in one day.
+
+Split the review into study sessions. Return JSON:
+{"title": string, "sessions": [{"title": string, "objective": string, "minutes": number, "level": "Beginner" | "Intermediate" | "Advanced", "concepts": [{"name": string, "subtopics": [string]}]}]}
+Rules:
+- title: short name for this review (max 6 words).
+- 2 to 8 sessions in learning order: foundations first, ideas that depend on them later.
+- The last session is "Final review": the most important and most-tested ideas, about 10-20% of the time.
+- minutes: 20 to 90 per session. All sessions together about ${Math.round(minutes * 0.9)} minutes (leave time for breaks).
+- objective: one sentence starting with a verb, e.g. "Understand how…".
+- concepts: 2 to 6 key concepts per session, each with 1 to 5 subtopics. Each concept appears in only one session.
+- Use the material's own terms. If the goal names an exam, put first what that exam tests most.
+
+Material:
+${clip(material)}`)
+    return JSON.parse(result.response.text())
+  } catch (e) {
+    wrapError(e)
+  }
+}
+
+// The lesson for one session, as Markdown. `recap` (optional) is the previous quiz's mistakes.
+export const generateSessionLesson = async ({ goal, number, total, session, material, recap = '', final = false }) => {
+  guardOnline()
+  try {
+    const concepts = session.concepts.map((c) => `- ${c.name}${c.subtopics.length ? `: ${c.subtopics.join('; ')}` : ''}`).join('\n')
+    const recapRule = recap
+      ? `- Start with "## ${final ? 'Your weak spots' : 'Quick review of last session'}": go over each mistake briefly — the right answer and why the student's choice was wrong. If there were no mistakes, write one encouraging line instead.\n`
+      : ''
+    const result = await getModel().generateContent(
+      `You are Mochi, a patient tutor. Write the lesson for session ${number} of ${total} of a student's review.
+Goal: ${goal}
+Session: ${session.title} (${session.level}, about ${session.minutes} minutes)
+Objective: ${session.objective}
+Concepts to teach:
+${concepts}
+${recap ? `\nThe student's last quiz results:\n${recap}\n` : ''}
+Write the lesson in Markdown:
+${recapRule}- Then one H2 per concept. Start each with a plain-language definition, then each subtopic as an H3 with a clear explanation.
+- Explain every technical term the first time it appears, in words a beginner understands.
+- Add an **In simple terms:** line and a concrete **Example:** for each concept.
+- Use a table when comparing things that are easy to mix up.
+- End with "## Key takeaways" (5 to 8 bullets), then the line: "When you're ready, open the **Quiz** tab."
+- Base it on the material; add standard background only where the material is thin. Don't include quiz questions.
+- No greeting or preamble. Start with the first heading. Escape a pipe used as math in tables (write d\\|n, not d|n).
+
+Material:
+${clip(material)}`)
+    return result.response.text()
+  } catch (e) {
+    wrapError(e)
+  }
+}
+
+// One turn of the "Ask Mochi" chat. history: [{ role: 'user' | 'model', text }].
+export const askMochi = async ({ system, history, message }) => {
+  guardOnline()
+  try {
+    const chat = getModel({ systemInstruction: system }).startChat({
+      history: history.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
+    })
+    const result = await chat.sendMessage(message)
+    return result.response.text()
   } catch (e) {
     wrapError(e)
   }

@@ -6,6 +6,7 @@ import FlashcardsView from '../FlashcardsView'
 import QuizView from '../QuizView'
 import StudyTodoPanel from '../StudyTodoPanel'
 import useStudySet from '../useStudySet'
+import { findSession } from '../../../shared/lib/reviewPlan'
 
 const TODO_KEY = 'mochi_study_todo'
 const readTodoOpen = () => { try { return localStorage.getItem(TODO_KEY) !== 'off' } catch { return true } }
@@ -54,7 +55,9 @@ export default function ModuleStudyTab({ note, kind, source }) {
 
 // A module with no cards or quiz yet: Mochi finds the topics and writes the first batch.
 function StartModuleSet({ note, kind, source, onWrite }) {
-  const { ensureModuleSet, addCardsToSet, addQuestionsToSet } = useStore()
+  const { ensureModuleSet, addCardsToSet, addQuestionsToSet, subjects } = useStore()
+  // A review session's quiz is written in the style of what the student is reviewing for.
+  const goal = findSession(subjects, note.id)?.plan.goal ?? ''
   const [count, setCount] = useState(kind === 'cards' ? 12 : 10)
   const [state, setState] = useState({ loading: false, error: '' })
   const canGenerate = aiAvailable && source.length >= MIN_SOURCE
@@ -67,7 +70,7 @@ function StartModuleSet({ note, kind, source, onWrite }) {
       const topicNames = outline.topics.map((t) => t.name)
       const made = isCards
         ? await generateTopicCards(source, topicNames, count)
-        : await generateTopicQuiz(source, topicNames, count)
+        : await generateTopicQuiz(source, topicNames, count, [], goal)
       const setId = await ensureModuleSet(note.id, { topics: outline.topics, sourceText: source })
       if (isCards) await addCardsToSet(setId, made)
       else await addQuestionsToSet(setId, made)

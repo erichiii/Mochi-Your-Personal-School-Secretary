@@ -1,26 +1,35 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Sparkles } from 'lucide-react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import useStore from '../../app/store/useStore'
 import ModuleSidebar from './module/ModuleSidebar'
 import EditorPane from './module/EditorPane'
 import LoadingMochi from '../../shared/components/LoadingMochi'
 import { findFolderId, findNotebookId, saveLastWorkspacePath, studyPath } from './studyPaths'
+import ReviewSetup from './review/ReviewSetup'
+import SessionBar from './review/SessionBar'
+import AskMochiPanel from './review/AskMochiPanel'
+import { findSession } from '../../shared/lib/reviewPlan'
+
+const CHAT_KEY = 'mochi_ask_open'
+const readChatOpen = () => { try { return localStorage.getItem(CHAT_KEY) === 'on' } catch { return false } }
 
 // One notebook: its modules on the left, the open module on the right.
 export default function StudyWorkspace({ notebookId, noteId, tab }) {
   const navigate = useNavigate()
-  const { activeNoteId, subjects, loadNotes, loadSubjects, loadReviewData, setActiveNote, setSubjectFilter } = useStore()
+  const { activeNoteId, notes, subjects, loadNotes, loadSubjects, loadReviewData, loadTasks, setActiveNote, setSubjectFilter } = useStore()
   const [loaded, setLoaded] = useState(false)
+  const [setupOpen, setSetupOpen] = useState(false)
+  const [chatOpen, setChatOpen] = useState(readChatOpen)
   // Which URL (notebook:note) has been applied to the store. Until it matches, store changes are not written back.
   const appliedUrlKey = useRef(null)
   const urlKey = `${notebookId}:${noteId}`
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([loadNotes(), loadSubjects(), loadReviewData()]).then(() => { if (!cancelled) setLoaded(true) })
+    Promise.all([loadNotes(), loadSubjects(), loadReviewData(), loadTasks()]).then(() => { if (!cancelled) setLoaded(true) })
     return () => { cancelled = true }
-  }, [loadNotes, loadSubjects, loadReviewData])
+  }, [loadNotes, loadSubjects, loadReviewData, loadTasks])
 
   const notebookExists = subjects.some((subject) => subject.id === notebookId)
 
@@ -74,17 +83,54 @@ export default function StudyWorkspace({ notebookId, noteId, tab }) {
     if (noteId != null) navigate(studyPath(notebookId, noteId, nextTab), { replace: true })
   }
 
+  const openModule = (targetId, nextTab) => {
+    if (targetId === noteId) changeTab(nextTab)
+    else navigate(studyPath(notebookId, targetId, nextTab))
+  }
+
+  const showChat = (open) => {
+    setChatOpen(open)
+    try { localStorage.setItem(CHAT_KEY, open ? 'on' : 'off') } catch { /* only a preference */ }
+  }
+
+  const notebook = subjects.find((s) => s.id === notebookId)
+  const activeNote = noteId != null && activeNoteId === noteId ? notes.find((n) => n.id === noteId) ?? null : null
+  const session = activeNote ? findSession(subjects, activeNote.id) : null
+  const shownTab = activeNote ? tab : 'notes'
+
   return (
     <div className="flex h-full flex-col">
       <div className="notes-workspace-bar">
         <button type="button" onClick={returnToOverview}>
           <ArrowLeft size={18} aria-hidden="true" /> All notebooks
         </button>
+        <span className="flex-1" />
+        {!notebook?.review && (
+          <button type="button" onClick={() => setSetupOpen(true)}>
+            <Sparkles size={16} aria-hidden="true" /> Review with Mochi
+          </button>
+        )}
+        {activeNote && (
+          <button type="button" onClick={() => showChat(!chatOpen)} aria-pressed={chatOpen}>
+            <MessageCircle size={16} aria-hidden="true" /> Ask Mochi
+          </button>
+        )}
       </div>
       <div className="flex min-h-0 flex-1">
-        <ModuleSidebar notebookId={notebookId} />
-        <EditorPane notebookId={notebookId} tab={noteId != null && activeNoteId === noteId ? tab : 'notes'} onTabChange={changeTab} />
+        <ModuleSidebar notebookId={notebookId} onOpenModule={openModule} onNewReview={() => setSetupOpen(true)} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          {session && <SessionBar key={activeNote.id} found={session} note={activeNote} tab={shownTab} onOpen={openModule} />}
+          <EditorPane notebookId={notebookId} tab={shownTab} onTabChange={changeTab} />
+        </div>
+        {chatOpen && activeNote && <AskMochiPanel key={activeNote.id} note={activeNote} onClose={() => showChat(false)} />}
       </div>
+      {setupOpen && (
+        <ReviewSetup
+          notebookId={notebookId}
+          onClose={() => setSetupOpen(false)}
+          onStarted={(firstId) => { setSetupOpen(false); navigate(studyPath(notebookId, firstId, 'notes')) }}
+        />
+      )}
     </div>
   )
 }
