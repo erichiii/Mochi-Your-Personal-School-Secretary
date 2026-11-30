@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { courseIdFromKey, dueLabel, isInMyDay, newTaskDefaults, openCount, plannedGroups, stepsLabel, subjectKey, tasksInList } from './taskLists'
+import { activeTasks, courseIdFromKey, dueLabel, isInMyDay, newTaskDefaults, openCount, plannedGroups, stepsLabel, subjectKey, tasksInList } from './taskLists'
 import { arrangeTasks, sortByDueDate } from '../../shared/utils/priority'
 
 const at = (d) => new Date(2026, 11, d).getTime() // December 2026
@@ -77,5 +77,12 @@ describe('sorting', () => {
   it('Let Mochi arrange puts an overdue task above a far-off one', () => {
     const arranged = arrangeTasks([{ id: 'later', title: 'Poster', deadline: Date.now() + 20 * 86_400_000 }, { id: 'late', title: 'Worksheet', deadline: Date.now() - 86_400_000 }])
     expect(arranged[0].id).toBe('late')
+  })
+})
+
+describe('activeTasks', () => {
+  it('leaves out tasks in archived lists', () => {
+    const courses = [{ id: 5, archived: true }, { id: 6 }]
+    expect(activeTasks([{ id: 1, courseId: 5 }, { id: 2, courseId: 6 }, { id: 3 }], courses).map((t) => t.id)).toEqual([2, 3])
   })
 })

@@ -62,7 +62,7 @@ export default function ModuleSidebar({ notebookId }) {
   if (collapsed) {
     return (
       <aside className="notes-module-sidebar notes-module-sidebar--collapsed">
-        <button type="button" className="notes-module-edge-toggle" onClick={() => setCollapsed(false)} title="Show notebook sidebar" aria-label="Show notebook sidebar"><ChevronRight size={16} strokeWidth={2.5} /></button>
+        <button type="button" className="notes-module-edge-toggle" onClick={() => setCollapsed(false)} title="Show modules" aria-label="Show modules"><ChevronRight size={16} strokeWidth={2.5} /></button>
         <span aria-label={notebook?.name ?? 'Notes'}>{notebook?.name ?? 'Notes'}</span>
       </aside>
     )
@@ -72,6 +72,7 @@ export default function ModuleSidebar({ notebookId }) {
     <aside className="notes-module-sidebar">
       {confirmNote && <ConfirmModal
         title={`Delete "${confirmNote.title || 'Untitled'}"?`}
+        message={confirmNote.setId != null ? 'Its notes, resources, flashcards, quiz and progress will be deleted.' : undefined}
         onCancel={() => setConfirmNote(null)}
         onConfirm={async () => {
           setConfirmNote(null)
@@ -80,18 +81,18 @@ export default function ModuleSidebar({ notebookId }) {
       />}
       <header className="notes-module-sidebar__header">
         <h1>{notebook?.name ?? 'Notes'}</h1>
-        <button type="button" className="notes-module-add" onClick={createPage} title="New page" aria-label="New page"><Plus size={25} /></button>
+        <button type="button" className="notes-module-add" onClick={createPage} title="New module" aria-label="New module"><Plus size={25} /></button>
       </header>
       <label className="notes-module-search">
         <Search size={19} aria-hidden="true" />
-        <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search notes" aria-label="Search notes" />
+        <input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search modules" aria-label="Search modules" />
         {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search"><X size={16} /></button>}
       </label>
       <div className="notes-module-list">
         {visibleNotes.map((note) => {
           const isActive = activeNoteId === note.id
           return <article key={note.id} className={`notes-module-card ${isActive ? 'is-active' : ''}`}>
-            {editingId === note.id ? <input autoFocus value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') savePageTitle(); if (event.key === 'Escape') setEditingId(null) }} onBlur={savePageTitle} placeholder="Page name" /> : <>
+            {editingId === note.id ? <input autoFocus value={editingTitle} onChange={(event) => setEditingTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') savePageTitle(); if (event.key === 'Escape') setEditingId(null) }} onBlur={savePageTitle} placeholder="Module name" /> : <>
               <button type="button" className="notes-module-card__select" onClick={() => { setActiveNote(note.id); setSubjectFilter(note.subjectId ?? notebook?.id) }}><FileText size={17} aria-hidden="true" /><span>{note.title || 'Untitled'}</span></button>
               <div className="notes-module-card__menu"><button type="button" onClick={() => setMenuId(menuId === note.id ? null : note.id)} aria-label={`Options for ${note.title || 'Untitled'}`}><MoreVertical size={21} /></button>
                 {menuId === note.id && <div className="notes-module-card__dropdown"><button type="button" onClick={() => { setEditingId(note.id); setEditingTitle(note.title); setMenuId(null) }}>Rename</button><button type="button" onClick={() => { setConfirmNote(note); setMenuId(null) }}><Trash2 size={15} /> Delete</button></div>}
@@ -99,10 +100,10 @@ export default function ModuleSidebar({ notebookId }) {
             </>}
           </article>
         })}
-        {!notebook && <p className="notes-module-empty">Select a notebook from the Notes overview.</p>}
-        {notebook && visibleNotes.length === 0 && <p className="notes-module-empty">{query ? 'No notes match that search.' : 'No pages here yet.'}</p>}
+        {!notebook && <p className="notes-module-empty">Pick a notebook from Study.</p>}
+        {notebook && visibleNotes.length === 0 && <p className="notes-module-empty">{query ? 'No modules match that search.' : 'No modules yet.'}</p>}
       </div>
-      <button type="button" className="notes-module-edge-toggle" onClick={() => setCollapsed(true)} title="Hide notebook sidebar" aria-label="Hide notebook sidebar"><ChevronLeft size={16} strokeWidth={2.5} /></button>
+      <button type="button" className="notes-module-edge-toggle" onClick={() => setCollapsed(true)} title="Hide modules" aria-label="Hide modules"><ChevronLeft size={16} strokeWidth={2.5} /></button>
     </aside>
   )
 }

@@ -14,7 +14,6 @@ import LoadingMochi from '../shared/components/LoadingMochi'
 
 // Each page loads on first visit, so the editor, PDF reader and AI code stay out of the first download.
 const TodayPage = lazy(() => import('../features/today/TodayPage'))
-const NotesPage = lazy(() => import('../features/notes/NotesPage'))
 const StudyPage = lazy(() => import('../features/study/StudyPage'))
 const TasksPage = lazy(() => import('../features/tasks/TasksPage'))
 // Sticky notes use the Tiptap editor, so they load only once a sticky note exists.
@@ -39,10 +38,14 @@ function SectionFade({ children }) {
 // Older addresses (bookmarks, the installed app's shortcuts) still land somewhere sensible.
 function OldReviewLink() {
   const { setId, tab } = useParams()
-  if (!setId) return <Navigate to="/study" replace />
-  if (setId === 'new') return <Navigate to={`/study/new${window.location.search}`} replace />
-  const mode = tab === 'cards' || tab === 'quiz' ? `/${tab}` : ''
-  return <Navigate to={`/study/${setId}${mode}${window.location.search}`} replace />
+  if (!setId || setId === 'new') return <Navigate to="/study" replace />
+  return <Navigate to={`/study/set/${setId}/${tab === 'quiz' ? 'quiz' : 'cards'}${window.location.search}`} replace />
+}
+
+// Notes became part of Study; notebook and page ids are unchanged.
+function OldNotesLink() {
+  const { notebookId, noteId } = useParams()
+  return <Navigate to={['/study', notebookId, noteId].filter(Boolean).join('/')} replace />
 }
 
 export default function App() {
@@ -71,10 +74,10 @@ export default function App() {
                 <Routes>
                   <Route path="/" element={<Navigate to="/today" replace />} />
                   <Route path="/today/:view?" element={<TodayPage />} />
-                  <Route path="/notes/:notebookId?/:noteId?" element={<NotesPage />} />
-                  <Route path="/study/:setId?/:mode?" element={<StudyPage />} />
+                  <Route path="/study/:notebookId?/:noteId?/:tab?" element={<StudyPage />} />
                   <Route path="/tasks/:list?" element={<TasksPage />} />
 
+                  <Route path="/notes/:notebookId?/:noteId?" element={<OldNotesLink />} />
                   <Route path="/dashboard" element={<Navigate to="/today" replace />} />
                   <Route path="/schedule" element={<Navigate to="/today/week" replace />} />
                   <Route path="/todo" element={<Navigate to="/tasks" replace />} />

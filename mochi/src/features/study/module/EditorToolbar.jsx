@@ -237,8 +237,8 @@ export default function EditorToolbar({ editor, onImageUpload, noteMode, onNoteM
           <>
             <Sep />
             <div className="notes-study-note-modes" role="group" aria-label="Notes format">
-              <button type="button" className={noteMode === 'short' ? 'is-active' : ''} onClick={() => onNoteModeChange?.('short')} disabled={isPreparing}>Short-form</button>
-              <button type="button" className={noteMode === 'long' ? 'is-active' : ''} onClick={() => onNoteModeChange?.('long')} disabled={isPreparing}>Long-form</button>
+              <button type="button" className={noteMode === 'long' ? 'is-active' : ''} onClick={() => onNoteModeChange?.('long')} disabled={isPreparing}>Detailed</button>
+              <button type="button" className={noteMode === 'short' ? 'is-active' : ''} onClick={() => onNoteModeChange?.('short')} disabled={isPreparing}>Key concepts</button>
             </div>
           </>
         )}

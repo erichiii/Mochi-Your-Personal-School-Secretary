@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { db } from '../../shared/lib/db'
 import { courseKey, nextCourseColor } from '../../shared/lib/courses'
 import { schedule as scheduleReview } from '../../shared/lib/srs'
+import { emptyTopics } from '../../shared/lib/studySets'
 
 const CELEBRATION_GIFS = [
   'chu.gif', 'dance.gif', 'eyy.gif', 'good.gif', 'happy.gif', 'hehe.gif',
@@ -301,10 +302,20 @@ const useStore = create((set, get) => ({
   },
   updateNote: async (id, data) => {
     await db.notes.update(id, { ...data, updatedAt: Date.now() })
+    // A module's study set carries its name (exams list sets by title).
+    if (typeof data.title === 'string') {
+      const setId = (await db.notes.get(id))?.setId
+      if (setId != null) {
+        await db.studySets.update(setId, { title: data.title.trim() || 'Untitled' })
+        await get().loadStudySets()
+      }
+    }
     await get().loadNotes()
   },
   deleteNote: async (id) => {
-    // Flashcards made from this note stay in their decks; they just lose the link back to it.
+    // A module's flashcards, quiz and progress belong to it, so they go with it.
+    const setId = (await db.notes.get(id))?.setId
+    if (setId != null) await get().deleteStudySet(setId)
     await db.flashcards.where('noteId').equals(id).modify({ noteId: null })
     await db.notes.delete(id)
     const { notes, activeNoteId } = get()
@@ -340,6 +351,27 @@ const useStore = create((set, get) => ({
     })
     await get().loadReviewData()
     return id
+  },
+  // A module's Flashcards and Quiz tabs are one study set. Made the first time either is used.
+  ensureModuleSet: async (noteId, { topics, sourceText = '' } = {}) => {
+    const note = await db.notes.get(noteId)
+    if (!note) throw new Error('That module no longer exists.')
+    if (note.setId != null && await db.studySets.get(note.setId)) {
+      if (topics?.length) await db.studySets.update(note.setId, { topics, sourceText, updatedAt: Date.now() })
+      await get().loadStudySets()
+      return note.setId
+    }
+    const notebook = note.subjectId != null ? await db.subjects.get(note.subjectId) : null
+    const setId = await get().createStudySet({
+      title: note.title || 'Untitled',
+      courseId: notebook?.courseId ?? null,
+      sources: [{ type: 'note', id: noteId, name: note.title || 'Untitled' }],
+      sourceText,
+      topics: topics?.length ? topics : emptyTopics(),
+    })
+    await db.notes.update(noteId, { setId })
+    await get().loadNotes()
+    return setId
   },
   updateStudySet: async (id, data) => {
     await db.studySets.update(id, { ...data, updatedAt: Date.now() })
@@ -469,7 +501,9 @@ const useStore = create((set, get) => ({
   updateTask: async (id, rawData) => {
     const data = await withTaskCourse(rawData)
     const previousTask = await db.tasks.get(id)
-    await db.tasks.update(id, { ...data, updatedAt: Date.now() })
+    // doneAt feeds the activity tracker on Today.
+    const doneAt = 'isDone' in data ? { doneAt: data.isDone ? Date.now() : null } : {}
+    await db.tasks.update(id, { ...data, ...doneAt, updatedAt: Date.now() })
     await get().loadTasks()
     if ('courseId' in data) await get().loadCourses()
     if (data.isDone === true && !previousTask?.isDone) {

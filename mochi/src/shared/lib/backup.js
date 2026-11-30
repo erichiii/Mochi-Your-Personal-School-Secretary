@@ -1,4 +1,4 @@
-import { db } from './db'
+import { db, mergeNotesAndStudy } from './db'
 import { linkCoursesByName } from './courses'
 import { migrateDecksToSets } from './studySets'
 
@@ -97,6 +97,10 @@ export const restoreBackup = async (backup) => {
     // Backups from before the Review tab: decks become study sets.
     if ((backup.dbVersion ?? 0) < 10) {
       await migrateDecksToSets({ decks: db.decks, flashcards: db.flashcards, studySets: db.studySets })
+    }
+    // Backups from before Notes and Study merged: every study set gets its module.
+    if ((backup.dbVersion ?? 0) < 12) {
+      await mergeNotesAndStudy({ notes: db.notes, studySets: db.studySets, subjects: db.subjects })
     }
   })
   try {

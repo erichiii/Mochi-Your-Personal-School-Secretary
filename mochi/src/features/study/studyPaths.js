@@ -1,14 +1,23 @@
-// URL helpers for Notes. Paths:
-//   /notes                          overview (folders + notebooks)
-//   /notes/:notebookId              notebook workspace, no page open
-//   /notes/:notebookId/:noteId      notebook workspace with a page open
+// URL helpers for Study (notes, resources, flashcards and quiz all live here). Paths:
+//   /study                                  overview (folders + notebooks)
+//   /study/:notebookId                      notebook workspace, no module open
+//   /study/:notebookId/:noteId              a module, on its Notes tab
+//   /study/:notebookId/:noteId/:tab         a module on another tab (resources | cards | quiz)
+//   /study/set/:setId/:tab?                 resolves a study set to the module that owns it
 
-const LAST_WORKSPACE_KEY = 'mochi.notes.lastWorkspacePath'
+export const MODULE_TABS = ['notes', 'resources', 'cards', 'quiz']
 
-export const notesPath = (notebookId = null, noteId = null) => {
-  if (notebookId == null) return '/notes'
-  return noteId == null ? `/notes/${notebookId}` : `/notes/${notebookId}/${noteId}`
+const LAST_WORKSPACE_KEY = 'mochi.study.lastWorkspacePath'
+const OLD_NOTES_KEY = 'mochi.notes.lastWorkspacePath'
+
+export const studyPath = (notebookId = null, noteId = null, tab = 'notes') => {
+  if (notebookId == null) return '/study'
+  if (noteId == null) return `/study/${notebookId}`
+  return tab && tab !== 'notes' ? `/study/${notebookId}/${noteId}/${tab}` : `/study/${notebookId}/${noteId}`
 }
+
+// Links that only know a study set (exam sessions, Today) go through this; StudyPage finds the module.
+export const setPath = (setId, tab = 'cards', query = '') => `/study/set/${setId}/${tab}${query}`
 
 const parentOf = (subjects, subject) =>
   subject?.parentId == null ? null : subjects.find((s) => s.id === subject.parentId) ?? null
@@ -49,15 +58,13 @@ export const saveLastWorkspacePath = (path) => {
   }
 }
 
-// One-time migration from the old { notebookId, noteId } storage format.
+// One-time move of the notebook you had open in the old Notes page.
 export const migrateLegacyWorkspace = () => {
   try {
-    const legacy = window.localStorage.getItem('mochi.notes.workspaceNotebookId')
-    if (!legacy) return
-    window.localStorage.removeItem('mochi.notes.workspaceNotebookId')
-    const parsed = JSON.parse(legacy)
-    const saved = typeof parsed === 'object' && parsed !== null ? parsed : { notebookId: parsed, noteId: null }
-    if (saved.notebookId != null && !readLastWorkspacePath()) saveLastWorkspacePath(notesPath(saved.notebookId, saved.noteId))
+    const old = window.localStorage.getItem(OLD_NOTES_KEY)
+    if (!old) return
+    window.localStorage.removeItem(OLD_NOTES_KEY)
+    if (!readLastWorkspacePath()) saveLastWorkspacePath(old.replace(/^\/notes/, '/study'))
   } catch {
     // Ignore unreadable legacy data.
   }

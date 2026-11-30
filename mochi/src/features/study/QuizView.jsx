@@ -15,9 +15,9 @@ const download = (name, text) => {
   URL.revokeObjectURL(url)
 }
 
-export default function QuizView({ setId, data }) {
+export default function QuizView({ setId, data, startEditing = false }) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(startEditing)
   // Links from exam sessions narrow the quiz to a topic (or to the topics that need practice).
   const topic = searchParams.get('topic')
   const weakOnly = searchParams.get('focus') === 'weak' && data.weak.length > 0
@@ -45,7 +45,7 @@ export default function QuizView({ setId, data }) {
   )
 }
 
-// Shown when a set has no quiz yet (e.g. it was made as flashcards).
+// Shown when a module has no quiz yet (e.g. it was made as flashcards).
 function MakeQuiz({ setId, data, onWrite }) {
   const addQuestionsToSet = useStore((s) => s.addQuestionsToSet)
   const [count, setCount] = useState(10)
@@ -63,9 +63,9 @@ function MakeQuiz({ setId, data, onWrite }) {
 
   return (
     <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <p className="mochi-page-title m-0 text-2xl">No quiz for this set yet</p>
+      <p className="mochi-page-title m-0 text-2xl">No quiz yet</p>
       <p className="m-0 max-w-md text-sm" style={{ color: 'var(--mochi-text-soft)' }}>
-        {canGenerate ? 'Mochi can write multiple-choice questions from the same material, sorted by topic.' : 'Write multiple-choice questions to test yourself, one topic at a time.'}
+        {canGenerate ? 'Mochi can write multiple-choice questions from this module’s notes and resources.' : 'Write multiple-choice questions to test yourself, one topic at a time.'}
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
         {canGenerate && (

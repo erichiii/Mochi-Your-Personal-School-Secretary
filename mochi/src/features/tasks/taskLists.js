@@ -79,3 +79,12 @@ export function dueLabel(deadline, today = Date.now()) {
 
 /** "2 of 5" for a task's steps, or null when it has none. */
 export const stepsLabel = (steps = []) => (steps.length ? `${steps.filter((s) => s.done).length} of ${steps.length}` : null)
+
+/**
+ * Tasks outside archived lists. Smart lists, counts, Today and the study to-do panel use
+ * these; an archived list still shows its own tasks when you open it.
+ */
+export function activeTasks(tasks, courses) {
+  const archived = new Set(courses.filter((c) => c.archived).map((c) => c.id))
+  return archived.size ? tasks.filter((t) => !archived.has(t.courseId)) : tasks
+}

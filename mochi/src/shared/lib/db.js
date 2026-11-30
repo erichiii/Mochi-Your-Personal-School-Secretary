@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 import { linkCoursesByName } from './courses'
-import { migrateDecksToSets } from './studySets'
+import { foldRemovedTabs, linkSetsToModules, migrateDecksToSets } from './studySets'
 
 export const db = new Dexie('MochiDB')
 
@@ -150,4 +150,31 @@ db.version(10).stores({
   decks: tx.table('decks'),
   flashcards: tx.table('flashcards'),
   studySets: tx.table('studySets'),
+}))
+
+// v11: calendars imported from Google Calendar (or any .ics file), shown on the dashboard.
+db.version(11).stores({
+  calendarEvents:   '++id, calendar, start',
+})
+
+// v12: Notes and Study merged. Each study set belongs to a module (a note, via note.setId), and
+// the old Primer / Reviewer / Practice Test / custom tabs fold into the module's notes.
+export const mergeNotesAndStudy = async ({ notes, studySets, subjects }) => {
+  await notes.toCollection().modify((note) => {
+    const folded = foldRemovedTabs(note)
+    if (!folded) return
+    Object.assign(note, folded)
+    delete note.moduleTabs
+    delete note.studyContent
+    delete note.customTabContent
+  })
+  await linkSetsToModules({ notes, studySets, subjects })
+}
+
+db.version(12).stores({
+  notes:            '++id, subjectId, setId, title, content, createdAt, updatedAt, isPinned',
+}).upgrade((tx) => mergeNotesAndStudy({
+  notes: tx.table('notes'),
+  studySets: tx.table('studySets'),
+  subjects: tx.table('subjects'),
 }))

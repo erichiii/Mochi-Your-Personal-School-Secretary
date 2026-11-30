@@ -10,8 +10,8 @@ export function parseQuickCard(text = '') {
   return front && back ? { front, back } : null
 }
 
-/** The notebook id in a saved notes path like "/notes/4/12", or null. */
+/** The notebook id in a saved notes path like "/study/4/12", or null. */
 export function notebookFromPath(path) {
-  const match = /^\/notes\/(\d+)/.exec(path ?? '')
+  const match = /^\/study\/(\d+)/.exec(path ?? '')
   return match ? Number(match[1]) : null
 }

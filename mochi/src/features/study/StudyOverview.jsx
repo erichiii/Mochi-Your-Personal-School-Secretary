@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, BookOpen, Check, ChevronDown, FileText, Folder, MoreVertical, Plus, Search, Trash2, X } from 'lucide-react'
-import useStore from '../../../app/store/useStore'
-import ConfirmModal from '../../../shared/components/ConfirmModal'
-import PageHeader from '../../../shared/components/PageHeader'
-import notesMascot from '../../../assets/mascots/mochi-notes.png'
+import useStore from '../../app/store/useStore'
+import ConfirmModal from '../../shared/components/ConfirmModal'
+import PageHeader from '../../shared/components/PageHeader'
+import notesMascot from '../../assets/mascots/mochi-notes.png'
+import ComingUp from './ComingUp'
 
 const stripHtml = (html) => (html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
 
-export default function NotesOverview({ onOpenWorkspace }) {
+// Study home: folders and notebooks (each notebook holds modules), plus upcoming exams.
+export default function StudyOverview({ onOpenWorkspace }) {
   const { notes, subjects, activeSubjectFilter, loadNotes, loadSubjects, createNote, createSubject, updateSubject, deleteSubject, setActiveNote, setSubjectFilter } = useStore()
   const [searchQuery, setSearchQuery] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
@@ -82,8 +84,8 @@ export default function NotesOverview({ onOpenWorkspace }) {
     setConfirmDelete({
       title: `Delete "${subject.name}"?`,
       message: isFolder
-        ? 'The folder and its notebooks will be removed. Notes will be kept without a folder.'
-        : 'The notebook will be removed. Its notes will be kept without a notebook.',
+        ? 'The folder and its notebooks will be removed. Their modules are kept, without a folder.'
+        : 'The notebook will be removed. Its modules are kept, without a notebook.',
       onConfirm: async () => {
         setConfirmDelete(null)
         if (activeSubjectFilter === subject.id || (isFolder && selectedFolder?.id === subject.id)) setSubjectFilter(null)
@@ -108,7 +110,7 @@ export default function NotesOverview({ onOpenWorkspace }) {
   }
 
   const handleNewNote = async () => {
-    // A note needs a home: on "All notes" there is none, so offer to make a folder or notebook first.
+    // A module needs a home: on "All notebooks" there is none, so offer to make a folder or notebook first.
     if (!activeSubjectFilter) { setMenuOpen(true); return }
     setMenuOpen(false)
     const noteId = await createNote({ subjectId: activeSubjectFilter })
@@ -121,18 +123,18 @@ export default function NotesOverview({ onOpenWorkspace }) {
     <main className="mochi-page notes-overview">
       <div className="mochi-page__inner">
         <PageHeader
-          title="Notes"
+          title="Study"
           mascot={notesMascot}
           mascotAlt="Mochi reading beside a stack of books"
           actions={(
             <>
               <label className="notes-search">
                 <Search size={20} aria-hidden="true" />
-                <input type="search" name="notes-search" autoComplete="off" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search notes…" aria-label="Search notes" />
+                <input type="search" name="study-search" autoComplete="off" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search notebooks…" aria-label="Search notebooks" />
                 {searchQuery && <button type="button" onClick={() => setSearchQuery('')} aria-label="Clear search"><X size={17} /></button>}
               </label>
               <div className="notes-new-menu">
-                <button type="button" className="notes-new-button" onClick={handleNewNote}><Plus size={18} aria-hidden="true" /><span>New note</span></button>
+                <button type="button" className="notes-new-button" onClick={handleNewNote}><Plus size={18} aria-hidden="true" /><span>New module</span></button>
                 <button type="button" className="notes-new-chevron" onClick={() => setMenuOpen((open) => !open)} aria-label="More things to create" aria-expanded={menuOpen}><ChevronDown size={18} aria-hidden="true" /></button>
                 {menuOpen && <div className="notes-new-dropdown">
                   <button type="button" onClick={() => startCreating('folder')}><Folder size={20} aria-hidden="true" /> Folder</button>
@@ -146,7 +148,7 @@ export default function NotesOverview({ onOpenWorkspace }) {
         <section className="notes-overview__folders" aria-labelledby="folders-heading">
           <h2 id="folders-heading">Folders</h2>
           <div className="notes-folder-list">
-            <button type="button" onClick={() => selectFolder(null)} className={`notes-folder-pill ${activeSubjectFilter == null ? 'is-active' : ''}`}><Folder size={27} aria-hidden="true" /> All notes</button>
+            <button type="button" onClick={() => selectFolder(null)} className={`notes-folder-pill ${activeSubjectFilter == null ? 'is-active' : ''}`}><Folder size={27} aria-hidden="true" /> All notebooks</button>
             {folders.map((folder) => {
               const isEditing = editingId === folder.id
               return <div className={`notes-folder-pill-wrap ${selectedFolder?.id === folder.id ? 'is-active' : ''}`} key={folder.id}>
@@ -195,7 +197,7 @@ export default function NotesOverview({ onOpenWorkspace }) {
                   <button type="button" onClick={cancelRename} aria-label="Cancel renaming" title="Cancel"><X size={17} /></button>
                 </form> : <>
                   <button type="button" className="notes-notebook-row__open" onClick={() => openNotebook(notebook)}>
-                    <span className="notes-notebook-row__icon"><FileText size={27} aria-hidden="true" /></span><span className="notes-notebook-row__name">{notebook.name}</span><span className="notes-notebook-row__count">{count} {count === 1 ? 'note' : 'notes'}</span><ArrowRight size={31} aria-hidden="true" />
+                    <span className="notes-notebook-row__icon"><FileText size={27} aria-hidden="true" /></span><span className="notes-notebook-row__name">{notebook.name}</span><span className="notes-notebook-row__count">{count} {count === 1 ? 'module' : 'modules'}</span><ArrowRight size={31} aria-hidden="true" />
                   </button>
                   <div className="notes-item-menu">
                     <button type="button" className="notes-item-menu__trigger" onClick={() => setItemMenuId(itemMenuId === notebook.id ? null : notebook.id)} aria-label={`Options for notebook ${notebook.name}`} aria-expanded={itemMenuId === notebook.id}><MoreVertical size={21} /></button>
@@ -207,9 +209,10 @@ export default function NotesOverview({ onOpenWorkspace }) {
                 </>}
               </div>
             })}
-            {visibleNotebooks.length === 0 && <div className="notes-overview__empty"><BookOpen size={36} aria-hidden="true" /><p>{query ? 'No notebooks or notes match that search.' : 'No notebooks here yet.'}</p></div>}
+            {visibleNotebooks.length === 0 && <div className="notes-overview__empty"><BookOpen size={36} aria-hidden="true" /><p>{query ? 'No notebooks or modules match that search.' : 'No notebooks here yet.'}</p></div>}
           </div>
         </section>
+        <ComingUp />
         {confirmDelete && <ConfirmModal
           title={confirmDelete.title}
           message={confirmDelete.message}

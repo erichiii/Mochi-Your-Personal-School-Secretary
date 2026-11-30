@@ -117,8 +117,8 @@ export default function TaskDetails({ task, courses, studySets, today, onClose }
           <label className="task-details__row">
             <span className="w-[18px]" aria-hidden="true" />
             <span className="flex-1">Study from</span>
-            <select className="task-details__inline" value={task.setId ?? ''} onChange={(e) => save({ setId: e.target.value ? Number(e.target.value) : null })} aria-label="Study deck">
-              <option value="">No deck</option>
+            <select className="task-details__inline" value={task.setId ?? ''} onChange={(e) => save({ setId: e.target.value ? Number(e.target.value) : null })} aria-label="Study module">
+              <option value="">No module</option>
               {studySets.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
             </select>
           </label>

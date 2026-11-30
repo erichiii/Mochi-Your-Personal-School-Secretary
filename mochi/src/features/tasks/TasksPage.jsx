@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowUpDown, CalendarDays, ChevronDown, GraduationCap, Inbox, ListTodo, MoreHorizontal, Plus, Star, Sun } from 'lucide-react'
+import { Archive, ArrowUpDown, CalendarDays, ChevronDown, GraduationCap, Inbox, ListTodo, MoreHorizontal, Plus, Star, Sun } from 'lucide-react'
 import useStore from '../../app/store/useStore'
 import ConfirmModal from '../../shared/components/ConfirmModal'
 import LoadingMochi from '../../shared/components/LoadingMochi'
@@ -8,7 +8,7 @@ import { arrangeTasks, sortByDueDate } from '../../shared/utils/priority'
 import { startOfDay } from '../../shared/lib/studyPlanner'
 import TaskRow from './TaskRow'
 import TaskDetails from './TaskDetails'
-import { courseIdFromKey, newTaskDefaults, openCount, plannedGroups, SMART_LISTS, subjectKey, tasksInList } from './taskLists'
+import { activeTasks, courseIdFromKey, newTaskDefaults, openCount, plannedGroups, SMART_LISTS, subjectKey, tasksInList } from './taskLists'
 
 const SMART = {
   myday: { name: 'My Day', Icon: Sun },
@@ -25,12 +25,13 @@ export default function TasksPage() {
   const { list = 'myday' } = useParams()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { tasks, courses, studySets, loadTasks, loadCourses, loadStudySets, createTask, updateTask, createCourse, updateCourse, deleteCourse } = useStore()
+  const { tasks, courses, studySets, loadTasks, loadCourses, loadStudySets, createTask, updateTask, createCourse, updateCourse, deleteCourse, showToast } = useStore()
   const [loaded, setLoaded] = useState(false)
   const [now] = useState(() => Date.now())
   const today = startOfDay(now)
   const [arranged, setArranged] = useState(readArrange)
   const [showDone, setShowDone] = useState(false)
+  const [showArchived, setShowArchived] = useState(false)
   const [draft, setDraft] = useState('')
   const [newList, setNewList] = useState(null) // null | string being typed
   const [listMenu, setListMenu] = useState(false)
@@ -45,7 +46,10 @@ export default function TasksPage() {
   }, [loadTasks, loadCourses, loadStudySets])
 
   const subjects = useMemo(() => courses.filter((c) => !c.archived), [courses])
-  const course = subjects.find((c) => c.id === courseIdFromKey(list)) ?? null
+  const archivedLists = useMemo(() => courses.filter((c) => c.archived), [courses])
+  const course = courses.find((c) => c.id === courseIdFromKey(list)) ?? null
+  // Tasks in archived lists stay out of My Day, Planned and the counts.
+  const liveTasks = useMemo(() => activeTasks(tasks, courses), [tasks, courses])
   const isKnownList = SMART[list] || course
   const listName = SMART[list]?.name ?? course?.name ?? ''
   const ListIcon = SMART[list]?.Icon ?? ListTodo
@@ -55,7 +59,7 @@ export default function TasksPage() {
   const openTask = (task) => setSearchParams({ task: String(task.id) }, { replace: true })
   const closeTask = () => setSearchParams({}, { replace: true })
 
-  const inList = tasksInList(tasks, list, today)
+  const inList = tasksInList(course ? tasks : liveTasks, list, today)
   const open = (arranged ? arrangeTasks : sortByDueDate)(inList.filter((t) => !t.isDone))
   const done = inList.filter((t) => t.isDone).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
   const showListName = SMART_LISTS.includes(list)
@@ -87,6 +91,13 @@ export default function TasksPage() {
     }
   }
 
+  // Archiving hides a list (e.g. last term's subject) without deleting anything.
+  const archiveList = async (archived) => {
+    await updateCourse(course.id, { archived })
+    showToast(archived ? `Archived "${course.name}"` : `Restored "${course.name}"`, archived ? () => updateCourse(course.id, { archived: false }) : null)
+    if (archived) navigate('/tasks/inbox', { replace: true })
+  }
+
   const saveRename = async (e) => {
     e.preventDefault()
     setError('')
@@ -112,7 +123,7 @@ export default function TasksPage() {
   ))
 
   const railItem = (key, name, Icon) => {
-    const count = openCount(tasks, key, today)
+    const count = openCount(liveTasks, key, today)
     return (
       <NavLink key={key} to={`/tasks/${key}`} className="tasks-rail__item">
         <Icon size={18} aria-hidden="true" />
@@ -136,6 +147,21 @@ export default function TasksPage() {
             <input autoFocus className="tasks-rail__input" value={newList} onChange={(e) => setNewList(e.target.value)} onBlur={() => !newList.trim() && setNewList(null)} onKeyDown={(e) => e.key === 'Escape' && setNewList(null)} placeholder="List name" aria-label="New list name" />
           </form>
         )}
+        {archivedLists.length > 0 && (
+          <>
+            <button type="button" className="tasks-rail__item tasks-rail__archived" onClick={() => setShowArchived((v) => !v)} aria-expanded={showArchived}>
+              <Archive size={18} aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate text-left">Archived</span>
+              <span className="tasks-rail__count">{archivedLists.length}</span>
+            </button>
+            {showArchived && archivedLists.map((c) => (
+              <NavLink key={c.id} to={`/tasks/${subjectKey(c.id)}`} className="tasks-rail__item tasks-rail__item--archived">
+                <ListTodo size={18} aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate">{c.name}</span>
+              </NavLink>
+            ))}
+          </>
+        )}
       </nav>
 
       <main className="tasks-main">
@@ -156,12 +182,19 @@ export default function TasksPage() {
               {listMenu && (
                 <div className="menu" role="menu" onMouseLeave={() => setListMenu(false)}>
                   <button type="button" role="menuitem" onClick={() => { setListMenu(false); setRenaming(course.name) }}>Rename list</button>
+                  <button type="button" role="menuitem" onClick={() => { setListMenu(false); archiveList(!course.archived) }}>{course.archived ? 'Restore list' : 'Archive list'}</button>
                   <button type="button" role="menuitem" onClick={() => { setListMenu(false); setConfirmDelete(true) }}>Delete list</button>
                 </div>
               )}
             </div>
           )}
         </header>
+        {course?.archived && (
+          <p className="tasks-archived-note">
+            This list is archived, so its tasks are hidden from My Day and Planned.
+            <button type="button" className="study-link" onClick={() => archiveList(false)}>Restore it</button>
+          </p>
+        )}
         {list === 'myday' && <p className="tasks-main__date">{new Date(now).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>}
         {error && <p role="alert" className="m-0 text-sm font-semibold" style={{ color: 'var(--mochi-danger)' }}>{error}</p>}
 

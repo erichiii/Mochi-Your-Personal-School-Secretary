@@ -10,17 +10,16 @@ import TaskItem from '@tiptap/extension-task-item'
 import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table'
 import Highlight from '@tiptap/extension-highlight'
 import { TextStyle } from '@tiptap/extension-text-style'
-import { BookOpen, BookOpenCheck, Brain, ClipboardCheck, FilePenLine, FileText, Link2, Plus, Download, Sparkles, Upload, Loader2, Check, CheckCheck, AlertCircle, MoreVertical, X } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { FilePenLine, FileText, Download, Sparkles, Upload, Loader2, Check, CheckCheck, AlertCircle, X } from 'lucide-react'
 import useStore from '../../../app/store/useStore'
 import EditorToolbar from './EditorToolbar'
-import { findNotebookId } from '../notesPaths'
 import ResourcesPanel from './ResourcesPanel'
+import ModuleStudyTab from './ModuleStudyTab'
 import { extractPdfText } from '../../../shared/lib/files'
 import { parseMarkdownWithMath } from '../../../shared/lib/markdown'
 import ConfirmModal from '../../../shared/components/ConfirmModal'
 import { FontSize } from '../../../shared/extensions/FontSize'
-import { cleanStudySource, generateNotes, generateVisualSuggestions } from '../../../shared/lib/gemini'
+import { cleanStudySource, generateNotes, generateStudyOutline, generateTopicCards, generateTopicQuiz, generateVisualSuggestions } from '../../../shared/lib/gemini'
 import mochiLoading from '../../../assets/mascots/mochi-loading.png'
 import mochiNotesLoading from '../../../../../ui-revamp/mochi_assets/mochi_notes_loading.png'
 
@@ -46,17 +45,19 @@ const textFromHtml = (html = '') => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp
 
 const PREPARATION_STEPS = [
   { id: 'reading', label: 'Reading your resources' },
-  { id: 'notes', label: 'Creating short + long notes' },
-  { id: 'primer', label: 'Creating primer' },
-  { id: 'reviewer', label: 'Preparing your reviewer' },
-  { id: 'test', label: 'Building your practice test' },
+  { id: 'notes', label: 'Writing detailed and key-concept notes' },
+  { id: 'topics', label: 'Finding the main topics' },
+  { id: 'cards', label: 'Writing flashcards' },
+  { id: 'quiz', label: 'Writing quiz questions' },
 ]
 
-const tabLabel = (id) => ({
-  primer: 'Primer',
-  reviewer: 'Reviewer',
-  test: 'Practice Test',
-}[id] ?? id)
+// Every module has the same four tabs.
+const TABS = [
+  { id: 'notes', label: 'Notes' },
+  { id: 'resources', label: 'Resources' },
+  { id: 'cards', label: 'Flashcards' },
+  { id: 'quiz', label: 'Quiz' },
+]
 
 const referenceKey = (resource) => [resource.url, resource.title, resource.author, resource.year, resource.rawText]
   .map((value) => String(value ?? '').trim().toLowerCase())
@@ -92,19 +93,12 @@ const generateNoteVariants = async (source) => {
   }
 }
 
-export default function EditorPane({ notebookId = null }) {
-  const { notes, subjects, activeNoteId, activeSubjectFilter, updateNote, createNote, loadNotes, setSubjectFilter } = useStore()
+export default function EditorPane({ notebookId = null, tab: studyTab = 'notes', onTabChange }) {
+  const { notes, subjects, activeNoteId, activeSubjectFilter, updateNote, createNote, loadNotes, setSubjectFilter, ensureModuleSet, addCardsToSet, addQuestionsToSet } = useStore()
   const activeNote = notes.find((n) => n.id === activeNoteId) ?? null
 
   const [title, setTitle] = useState('')
-  const [studyTab, setStudyTab] = useState('notes')
   const [noteMode, setNoteMode] = useState('long')
-  const [addTabOpen, setAddTabOpen] = useState(false)
-  const [newTabName, setNewTabName] = useState('')
-  const [tabError, setTabError] = useState('')
-  const [tabMenuId, setTabMenuId] = useState(null)
-  const [renamingTabId, setRenamingTabId] = useState(null)
-  const [renameTabName, setRenameTabName] = useState('')
   const [helpOpen, setHelpOpen] = useState(false)
   const [sourceMessage, setSourceMessage] = useState('')
   const [uploadChoices, setUploadChoices] = useState(null)
@@ -131,6 +125,8 @@ export default function EditorPane({ notebookId = null }) {
 
   useEffect(() => { activeNoteRef.current = activeNote }, [activeNote])
   useEffect(() => { activeNoteIdRef.current = activeNoteId }, [activeNoteId])
+  // The tab lives in the URL; switching can name the module, for a module that was just created.
+  const setStudyTab = (nextTab, noteId = activeNoteIdRef.current) => onTabChange?.(nextTab, noteId)
   useEffect(() => { activeStudyTabRef.current = studyTab }, [studyTab])
   useEffect(() => { activeNoteModeRef.current = noteMode }, [noteMode])
 
@@ -163,16 +159,11 @@ export default function EditorPane({ notebookId = null }) {
       saveTimer.current = setTimeout(async () => {
         try {
           const currentNote = activeNoteRef.current
-          const tab = activeStudyTabRef.current
-          const data = tab === 'notes'
-            ? {
-                content: editor.getHTML(),
-                noteVariants: { ...(currentNote?.noteVariants ?? {}), [activeNoteModeRef.current]: editor.getHTML() },
-              }
-            : currentNote?.moduleTabs?.some((item) => item.id === tab && item.kind === 'custom')
-              ? { customTabContent: { ...(currentNote?.customTabContent ?? {}), [tab]: editor.getHTML() } }
-              : { studyContent: { ...(currentNote?.studyContent ?? {}), [tab]: editor.getHTML() } }
-          await updateNote(noteId, data)
+          if (activeStudyTabRef.current !== 'notes') return
+          await updateNote(noteId, {
+            content: editor.getHTML(),
+            noteVariants: { ...(currentNote?.noteVariants ?? {}), [activeNoteModeRef.current]: editor.getHTML() },
+          })
           setSaveStatus('saved')
           clearTimeout(savedTimer.current)
           savedTimer.current = setTimeout(() => setSaveStatus('idle'), 2000)
@@ -196,20 +187,15 @@ export default function EditorPane({ notebookId = null }) {
       return
     }
 
-    // Each study view has its own persisted document within the module.
-    const loadedKey = `${activeNote.id}:${studyTab}:${noteMode}`
+    // Detailed and Key concepts are two saved versions of the module's notes.
+    const loadedKey = `${activeNote.id}:${noteMode}`
     if (lastLoadedId.current !== loadedKey) {
-      const isCustomTab = activeNote.moduleTabs?.some((item) => item.id === studyTab && item.kind === 'custom')
-      const content = studyTab === 'notes'
-        ? activeNote.noteVariants?.[noteMode] ?? activeNote.content
-        : isCustomTab
-          ? activeNote.customTabContent?.[studyTab]
-          : activeNote.studyContent?.[studyTab]
+      const content = activeNote.noteVariants?.[noteMode] ?? activeNote.content
       editor.commands.setContent(content || '', false)
       setTitle(activeNote.title || '')
       lastLoadedId.current = loadedKey
     }
-  }, [activeNote, studyTab, noteMode, editor])
+  }, [activeNote, noteMode, editor])
 
   // Cleanup timers
   useEffect(() => () => {
@@ -327,7 +313,7 @@ export default function EditorPane({ notebookId = null }) {
       return
     }
     const moduleSubjectId = notebookId ?? activeSubjectFilter ?? null
-    createNote({ subjectId: moduleSubjectId, moduleTabs: [] }).then((id) => {
+    createNote({ subjectId: moduleSubjectId }).then((id) => {
       setStartWritingNoteId(id)
       if (moduleSubjectId) setSubjectFilter(moduleSubjectId)
     })
@@ -342,7 +328,6 @@ export default function EditorPane({ notebookId = null }) {
     const id = activeNote?.id ?? await createNote({
       subjectId: moduleSubjectId,
       title: files[0].name.replace(/\.[^.]+$/, ''),
-      moduleTabs: [],
     })
     if (moduleSubjectId) setSubjectFilter(moduleSubjectId)
 
@@ -377,7 +362,7 @@ export default function EditorPane({ notebookId = null }) {
       activeNoteRef.current = nextNote
       await updateNote(id, { resources: nextNote.resources })
       setStartWritingNoteId(id)
-      setStudyTab('resources')
+      setStudyTab('resources', id)
       setUploadChoices({ noteId: id, source })
       setSelectedOutputs([])
     } catch (error) {
@@ -387,21 +372,10 @@ export default function EditorPane({ notebookId = null }) {
   }
 
   const moduleSubjectId = notebookId ?? activeSubjectFilter ?? null
-  const hasStoredContent = Boolean(textFromHtml(activeNote?.content) || activeNote?.resources?.length || Object.values(activeNote?.studyContent ?? {}).some(Boolean) || Object.values(activeNote?.customTabContent ?? {}).some(Boolean))
+  const hasStoredContent = Boolean(textFromHtml(activeNote?.content) || activeNote?.resources?.length || activeNote?.setId != null)
   const showEmptyModuleState = Boolean(moduleSubjectId && (!activeNote || (!hasStoredContent && startWritingNoteId !== activeNote.id)))
   const showEditor = Boolean(activeNote && !showEmptyModuleState)
   const activeModule = subjects.find((subject) => subject.id === moduleSubjectId)
-  const savedTabs = activeNote?.moduleTabs ?? []
-  const customTabs = savedTabs.filter((tab) => tab.kind === 'custom')
-  const mochiTabs = ['primer', 'reviewer', 'test']
-    .filter((id) => savedTabs.some((tab) => tab.id === id && tab.kind === 'mochi') || activeNote?.studyContent?.[id])
-    .map((id) => ({ id, label: tabLabel(id), kind: 'mochi', Icon: id === 'primer' ? BookOpen : id === 'reviewer' ? Brain : ClipboardCheck }))
-  const tabs = [
-    { id: 'notes', label: 'Notes', kind: 'default', Icon: FileText },
-    ...customTabs.map((tab) => ({ ...tab, Icon: FilePenLine })),
-    ...mochiTabs,
-    ...(activeNote?.resources?.length ? [{ id: 'resources', label: 'Resources', kind: 'resources', Icon: Link2 }] : []),
-  ]
 
   const getSource = (note = activeNote, preferredSource = '') => {
     const liveEditorText = note?.id === activeNote?.id ? editor?.getText().trim() : ''
@@ -493,74 +467,6 @@ export default function EditorPane({ notebookId = null }) {
     }
   }
 
-  const addCustomTab = async () => {
-    const label = newTabName.trim()
-    const names = tabs.map((tab) => tab.label.toLowerCase())
-    if (!label) { setTabError('Give your tab a name.'); return }
-    if (names.includes(label.toLowerCase())) { setTabError('A tab with that name already exists.'); return }
-    const id = `custom-${crypto.randomUUID()}`
-    const moduleTabs = [...savedTabs, { id, label, kind: 'custom' }]
-    await updateNote(activeNote.id, { moduleTabs })
-    activeNoteRef.current = { ...activeNote, moduleTabs }
-    setStudyTab(id)
-    setNewTabName('')
-    setTabError('')
-    setAddTabOpen(false)
-  }
-
-  const saveCustomTabName = async () => {
-    const label = renameTabName.trim()
-    const names = tabs.filter((tab) => tab.id !== renamingTabId).map((tab) => tab.label.toLowerCase())
-    if (!label) { setTabError('Give your tab a name.'); return }
-    if (names.includes(label.toLowerCase())) { setTabError('A tab with that name already exists.'); return }
-    const moduleTabs = savedTabs.map((tab) => tab.id === renamingTabId ? { ...tab, label } : tab)
-    await updateNote(activeNote.id, { moduleTabs })
-    activeNoteRef.current = { ...activeNote, moduleTabs }
-    setRenamingTabId(null)
-    setRenameTabName('')
-    setTabError('')
-  }
-
-  const deleteCustomTab = async (id) => {
-    const moduleTabs = savedTabs.filter((tab) => tab.id !== id)
-    const customTabContent = { ...(activeNote.customTabContent ?? {}) }
-    delete customTabContent[id]
-    await updateNote(activeNote.id, { moduleTabs, customTabContent })
-    activeNoteRef.current = { ...activeNote, moduleTabs, customTabContent }
-    if (studyTab === id) setStudyTab('notes')
-    setTabMenuId(null)
-  }
-
-  const createMochiTab = async (kind, sourceOverride = '') => {
-    if (!activeNote) return
-    if (mochiTabs.some((tab) => tab.id === kind)) { setStudyTab(kind); setHelpOpen(false); return }
-    const source = getSource(activeNote, sourceOverride)
-    if (!hasEnoughSource(source)) { setSourceMessage('Mochi needs notes or uploaded materials first.'); setHelpOpen(false); return }
-
-    setIsPreparing(true)
-    setPreparingSteps(['reading', kind])
-    setPreparationStep('reading')
-    setPrepareError('')
-    try {
-      const prepared = await prepareStudySource(activeNote, source)
-      setPreparationStep(kind)
-      const markdown = await generateNotes(prepared.source, kind)
-      const content = parseMarkdownWithMath(markdown)
-      const studyContent = { ...(prepared.note.studyContent ?? {}), [kind]: content }
-      const moduleTabs = prepared.note.moduleTabs?.some((tab) => tab.id === kind)
-        ? prepared.note.moduleTabs
-        : [...(prepared.note.moduleTabs ?? []), { id: kind, label: tabLabel(kind), kind: 'mochi' }]
-      activeNoteRef.current = { ...prepared.note, studyContent, moduleTabs }
-      await updateNote(prepared.note.id, { studyContent, moduleTabs })
-      setStudyTab(kind)
-      setHelpOpen(false)
-    } catch (error) {
-      setPrepareError(error.message || `Mochi couldn't prepare this ${tabLabel(kind).toLowerCase()} yet.`)
-    } finally {
-      setIsPreparing(false)
-    }
-  }
-
   const organizeNotes = async (sourceOverride = '') => {
     if (!activeNote) return
     const source = getSource(activeNote, sourceOverride)
@@ -591,8 +497,8 @@ export default function EditorPane({ notebookId = null }) {
   const requestOrganizeNotes = (sourceOverride = '') => {
     if (textFromHtml(activeNote?.content)) {
       setConfirmAction({
-        title: 'Replace the current Notes tab?',
-        message: 'Mochi will replace the current Notes tab with an organized version. Your existing notes will not be changed unless you continue.',
+        title: 'Replace your current notes?',
+        message: 'Mochi will rewrite this module’s notes as an organized detailed version and a key-concepts version.',
         label: 'Organize notes',
         run: () => organizeNotes(sourceOverride),
       })
@@ -608,7 +514,7 @@ export default function EditorPane({ notebookId = null }) {
     setSelectedOutputs([])
     setIsPreparing(true)
     const orderedChoices = PREPARATION_STEPS.map((step) => step.id).filter((id) => choices.includes(id))
-    setPreparingSteps(['reading', ...orderedChoices])
+    setPreparingSteps(['reading', ...orderedChoices, ...(choices.some((c) => c === 'cards' || c === 'quiz') ? ['topics'] : [])])
     setPreparationStep('reading')
     setPrepareError('')
     try {
@@ -624,20 +530,23 @@ export default function EditorPane({ notebookId = null }) {
         activeNoteRef.current = currentNote
         await updateNote(currentNote.id, { content, noteVariants: currentNote.noteVariants })
       }
-      for (const kind of orderedChoices.filter((item) => item !== 'notes')) {
-        if (currentNote.studyContent?.[kind]) continue
-        setPreparationStep(kind)
-        const markdown = await generateNotes(source, kind)
-        const content = parseMarkdownWithMath(markdown)
-        const studyContent = { ...(currentNote.studyContent ?? {}), [kind]: content }
-        const moduleTabs = currentNote.moduleTabs?.some((tab) => tab.id === kind)
-          ? currentNote.moduleTabs
-          : [...(currentNote.moduleTabs ?? []), { id: kind, label: tabLabel(kind), kind: 'mochi' }]
-        currentNote = { ...currentNote, studyContent, moduleTabs }
-        activeNoteRef.current = currentNote
-        await updateNote(currentNote.id, { studyContent, moduleTabs })
+      // Flashcards and quiz share one topic list, found once.
+      const practice = orderedChoices.filter((item) => item === 'cards' || item === 'quiz')
+      if (practice.length) {
+        setPreparationStep('topics')
+        const outline = await generateStudyOutline(source)
+        const topicNames = outline.topics.map((t) => t.name)
+        const setId = await ensureModuleSet(currentNote.id, { topics: outline.topics, sourceText: source })
+        if (practice.includes('cards')) {
+          setPreparationStep('cards')
+          await addCardsToSet(setId, await generateTopicCards(source, topicNames, 12))
+        }
+        if (practice.includes('quiz')) {
+          setPreparationStep('quiz')
+          await addQuestionsToSet(setId, await generateTopicQuiz(source, topicNames, 10))
+        }
       }
-      setStudyTab(orderedChoices.includes('notes') ? 'notes' : orderedChoices[0])
+      setStudyTab(orderedChoices.includes('notes') ? 'notes' : orderedChoices[0], currentNote.id)
       if (orderedChoices.includes('notes')) setNoteMode('long')
     } catch (error) {
       setPrepareError(error.message || "Mochi couldn't create those study materials yet.")
@@ -651,12 +560,12 @@ export default function EditorPane({ notebookId = null }) {
     if (!pending || !activeNote) return
     const source = getSource(activeNote, pending.source)
     if (!hasEnoughSource(source)) { setSourceMessage('Mochi needs notes or uploaded materials first.'); return }
-    const choices = Array.isArray(choice) ? choice : choice === 'all' ? ['notes', 'primer', 'reviewer', 'test'] : [choice]
+    const choices = Array.isArray(choice) ? choice : choice === 'all' ? ['notes', 'cards', 'quiz'] : [choice]
     if (choices.includes('notes') && (editor?.getText().trim() || textFromHtml(activeNote.content))) {
       setConfirmAction({
-        title: 'Replace the current Notes tab?',
-        message: 'Mochi will replace the current Notes tab with generated notes from these materials.',
-        label: 'Generate both note versions',
+        title: 'Replace your current notes?',
+        message: 'Mochi will replace this module’s notes with detailed and key-concept notes written from these materials.',
+        label: 'Replace notes',
         run: () => runUploadOutputs(choices, source),
       })
       return
@@ -694,66 +603,39 @@ export default function EditorPane({ notebookId = null }) {
             rows={1}
           />
           <div className="notes-study-header__meta">
-            <button
-              onClick={handleExportPDF}
-              title="Export as PDF"
-              className="notes-study-header__export"
-            >
-              <Download size={16} />
-              Export to PDF
-            </button>
-            <Link
-              to={`/study/new?notebook=${findNotebookId(subjects, activeNote?.subjectId) ?? ''}&note=${activeNoteId}`}
-              className="notes-study-header__export"
-              title="Make flashcards, a quiz and a mind map from this note"
-            >
-              <BookOpenCheck size={16} aria-hidden="true" />
-              Make a study deck
-            </Link>
+            {studyTab === 'notes' && (
+              <button
+                type="button"
+                onClick={handleExportPDF}
+                title="Export as PDF"
+                className="notes-study-header__export"
+              >
+                <Download size={16} />
+                Export to PDF
+              </button>
+            )}
             <span className="flex items-center gap-1 text-[10px]" style={{ color: 'var(--mochi-text-muted)' }}>
               {saveStatus === 'saving' && <><Loader2 size={10} className="animate-spin" />Saving…</>}
               {saveStatus === 'saved' && <><CheckCheck size={10} style={{ color: 'var(--mochi-mint-dark)' }} /><span style={{ color: 'var(--mochi-mint-dark)' }}>Saved</span></>}
               {saveStatus === 'error' && <><AlertCircle size={10} style={{ color: 'var(--mochi-danger)' }} /><span style={{ color: 'var(--mochi-danger)' }}>Save failed</span></>}
             </span>
           </div>
-          <nav className="notes-study-tabs" aria-label="Study views">
-            {tabs.map(({ id, label, Icon, kind }) => (
+          <nav className="notes-study-tabs" aria-label="Module views">
+            {TABS.map(({ id, label }) => (
               <div className="notes-study-tab" key={id}>
-                {renamingTabId === id ? (
-                  <form className="notes-study-tab__rename" onSubmit={(event) => { event.preventDefault(); saveCustomTabName() }}>
-                    <input autoFocus value={renameTabName} onChange={(event) => setRenameTabName(event.target.value)} onBlur={saveCustomTabName} aria-label="Tab name" />
-                  </form>
-                ) : (
-                  <button type="button" className={studyTab === id ? 'is-active' : ''} onClick={() => handleStudyTab(id)}><Icon size={18} />{label}</button>
-                )}
-                {kind === 'custom' && renamingTabId !== id && (
-                  <>
-                    <button type="button" className="notes-study-tab__menu" onClick={(event) => { event.stopPropagation(); setTabMenuId(tabMenuId === id ? null : id) }} aria-label={`Options for ${label}`}><MoreVertical size={15} /></button>
-                    {tabMenuId === id && <div className="notes-study-tab__dropdown"><button type="button" onClick={() => { setRenamingTabId(id); setRenameTabName(label); setTabMenuId(null) }}>Rename</button><button type="button" onClick={() => deleteCustomTab(id)}>Delete</button></div>}
-                  </>
-                )}
+                <button type="button" className={studyTab === id ? 'is-active' : ''} aria-current={studyTab === id ? 'page' : undefined} onClick={() => handleStudyTab(id)}>{label}</button>
               </div>
             ))}
-            <div className="notes-study-tabs__add">
-              {addTabOpen ? (
-                <form onSubmit={(event) => { event.preventDefault(); addCustomTab() }}>
-                  <input autoFocus value={newTabName} onChange={(event) => { setNewTabName(event.target.value); setTabError('') }} placeholder="Tab name" aria-label="New tab name" />
-                  <button type="submit" aria-label="Create tab"><Check size={15} /></button>
-                  <button type="button" onClick={() => { setAddTabOpen(false); setNewTabName(''); setTabError('') }} aria-label="Cancel"><X size={15} /></button>
-                </form>
-              ) : <button type="button" className="notes-study-tabs__add-button" onClick={() => { setAddTabOpen(true); setTabError('') }}><Plus size={15} /> Add tab</button>}
-            </div>
           </nav>
-          {tabError && <p className="notes-study-tabs__error" role="alert">{tabError}</p>}
         </div>
       )}
 
       {/* ── Toolbar ────────────────────────────────────────── */}
-      {showEditor && studyTab !== 'resources' && (
+      {showEditor && studyTab === 'notes' && (
         <EditorToolbar
           editor={editor}
           onImageUpload={handleImageUpload}
-          noteMode={studyTab === 'notes' ? noteMode : null}
+          noteMode={noteMode}
           onNoteModeChange={handleNoteModeChange}
           isPreparing={isPreparing}
         />
@@ -762,13 +644,19 @@ export default function EditorPane({ notebookId = null }) {
       {/* ── Editor + AI panel row ─────────────────────────── */}
       <div className="flex-1 flex overflow-hidden">
         {/* Editor content — ALWAYS mounted so Tiptap keeps its DOM node */}
-        <div className="notes-editor-canvas flex-1 overflow-y-auto" style={{ display: showEditor && studyTab !== 'resources' ? 'block' : 'none' }}>
+        <div className="notes-editor-canvas flex-1 overflow-y-auto" style={{ display: showEditor && studyTab === 'notes' ? 'block' : 'none' }}>
           <EditorContent editor={editor} />
         </div>
 
         {showEditor && studyTab === 'resources' && (
           <div className="notes-resources-view flex-1 overflow-y-auto">
             <ResourcesPanel noteId={activeNoteId} resources={activeNote.resources ?? []} inline showTrigger={false} />
+          </div>
+        )}
+
+        {showEditor && (studyTab === 'cards' || studyTab === 'quiz') && (
+          <div className="flex-1 overflow-y-auto">
+            <ModuleStudyTab key={`${activeNote.id}-${studyTab}`} note={activeNote} kind={studyTab} source={getSource(activeNote)} />
           </div>
         )}
 
@@ -792,7 +680,7 @@ export default function EditorPane({ notebookId = null }) {
 
         {showEditor && prepareError && !isPreparing && (
           <div className="notes-module-preparing notes-module-preparing--error" role="alert">
-            <div><strong>Couldn't prepare this {studyTab}.</strong><span>{prepareError}</span></div>
+            <div><strong>Mochi couldn't finish that.</strong><span>{prepareError}</span></div>
           </div>
         )}
       </div>
@@ -801,9 +689,6 @@ export default function EditorPane({ notebookId = null }) {
           <div className="notes-mochi-menu__heading"><Sparkles size={15} /> Let Mochi help</div>
           <button type="button" onClick={() => requestOrganizeNotes()}>Organize my notes</button>
           <button type="button" onClick={suggestVisuals} disabled={isSuggestingVisuals}>{isSuggestingVisuals ? 'Finding helpful visuals…' : 'Suggest where visuals would help'}</button>
-          <button type="button" onClick={() => createMochiTab('primer')}>Create primer from my notes/resources</button>
-          <button type="button" onClick={() => createMochiTab('reviewer')}>Create reviewer from my notes/resources</button>
-          <button type="button" onClick={() => createMochiTab('test')}>Create practice test from my notes/resources</button>
           <button type="button" onClick={() => { setHelpOpen(false); materialInputRef.current?.click() }}><Upload size={14} /> Add resources</button>
         </div>
       )}
@@ -831,10 +716,9 @@ export default function EditorPane({ notebookId = null }) {
             <p>What would you like Mochi to create? You can always create more later.</p>
             <div>
               {[
-                ['notes', 'Generate short + long notes'],
-                ['primer', 'Generate primer'],
-                ['reviewer', 'Generate reviewer'],
-                ['test', 'Generate practice test'],
+                ['notes', 'Detailed + key-concept notes'],
+                ['cards', 'Flashcards'],
+                ['quiz', 'Quiz'],
               ].map(([id, label]) => <button key={id} type="button" className={selectedOutputs.includes(id) ? 'is-selected' : ''} onClick={() => toggleOutput(id)} aria-pressed={selectedOutputs.includes(id)}>{label}</button>)}
             </div>
             <button type="button" className="notes-upload-choices__selected" disabled={selectedOutputs.length === 0} onClick={() => generateUploadOutputs(selectedOutputs)}>Generate selected</button>
@@ -867,7 +751,7 @@ export default function EditorPane({ notebookId = null }) {
           </div>
         </div>
       )}
-      {showEditor && <button type="button" className="notes-mochi-help" onClick={() => { setHelpOpen((open) => !open); setSourceMessage('') }} title="Let Mochi help" aria-expanded={helpOpen}><Sparkles size={17} /> Let Mochi help</button>}
+      {showEditor && studyTab === 'notes' && <button type="button" className="notes-mochi-help" onClick={() => { setHelpOpen((open) => !open); setSourceMessage('') }} title="Let Mochi help" aria-expanded={helpOpen}><Sparkles size={17} /> Let Mochi help</button>}
     </div>
   )
 }

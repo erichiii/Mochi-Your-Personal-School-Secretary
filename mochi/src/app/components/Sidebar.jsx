@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { BookOpenCheck, CheckSquare, ChevronLeft, ChevronRight, House, NotebookText, Plus, Settings } from 'lucide-react'
+import { BookOpenCheck, CheckSquare, ChevronLeft, ChevronRight, House, Plus, Settings } from 'lucide-react'
 import useStore from '../store/useStore'
 import mochiLogo from '../../assets/mascots/mochi-logo.png'
-import { readLastWorkspacePath } from '../../features/notes/notesPaths'
+import { readLastWorkspacePath } from '../../features/study/studyPaths'
 
 const NAV = [
   { to: '/today', label: 'Today', Icon: House },
-  { to: '/notes', label: 'Notes', Icon: NotebookText },
   { to: '/study', label: 'Study', Icon: BookOpenCheck },
   { to: '/tasks', label: 'Tasks', Icon: CheckSquare },
 ]
@@ -20,8 +19,8 @@ export default function Sidebar() {
   const openSettings = useStore((s) => s.openSettings)
   const { pathname } = useLocation()
   const isSectionActive = (to) => pathname === to || pathname.startsWith(`${to}/`)
-  // Notes reopens the notebook you were last in; "Back to notes" clears it.
-  const linkTarget = (to) => (to === '/notes' ? readLastWorkspacePath() || to : to)
+  // Study reopens the notebook you were last in; "All notebooks" clears it.
+  const linkTarget = (to) => (to === '/study' ? readLastWorkspacePath() || to : to)
   const pad = collapsed ? '10px 0' : '10px 18px'
   const justify = collapsed ? 'center' : 'flex-start'
 

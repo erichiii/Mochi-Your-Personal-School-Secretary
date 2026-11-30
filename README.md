@@ -10,10 +10,10 @@ The project is built around a soft pink pixel-style interface and a study workfl
 
 Mochi has four pages, plus **Add** (Ctrl/⌘ K) and **Settings**:
 
-- **Today** — your day in one place: today's classes, My Day tasks, and what to study. A **Week** view holds your class timetable (type it in or read it from a photo, export it as a wallpaper or calendar file).
+- **Today** — your dashboard: tasks due this week, today's classes, study sessions and due flashcards, a month calendar (with your Google Calendar, imported from its export file) and an activity tracker of the days you studied. A **Week** view holds your class timetable (type it in or read it from a photo, export it as a wallpaper or calendar file).
 - **Notes** — folders and notebooks with a rich text editor (Tiptap), with AI help to prepare notes from your materials. "Make a study deck" turns a note into flashcards or a quiz.
-- **Study** — your decks and upcoming exams. A deck has flashcards (Quizlet-style, with spaced repetition) and a multiple-choice quiz, sorted by topic, and shows which topics need practice. Exams get a study plan that fits around your classes.
-- **Tasks** — lists like Microsoft To Do: My Day, Important, Planned, Exams, and one list per subject. Tasks have steps, due dates, reminders and notes. **Let Mochi arrange** orders them by urgency, kind of work and effort.
+- **Study** — your decks and upcoming exams. While you review, your to-do list sits beside the cards so you can tick off steps as you go. A deck has flashcards (Quizlet-style, with spaced repetition) and a multiple-choice quiz, sorted by topic, and shows which topics need practice. Exams get a study plan that fits around your classes.
+- **Tasks** — lists like Microsoft To Do: My Day, Important, Planned, Exams, and one list per subject (archive old ones from the list's ⋯ menu). Tasks have steps, due dates, reminders and notes. **Let Mochi arrange** orders them by urgency, kind of work and effort.
 
 Also: sticky notes and a focus timer, works offline and installs as an app, and your data stays on your device (Backup & restore in Settings).
 

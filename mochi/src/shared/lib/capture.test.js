@@ -20,9 +20,9 @@ describe('parseQuickCard', () => {
 
 describe('notebookFromPath', () => {
   it('reads the notebook id', () => {
-    expect(notebookFromPath('/notes/4/12')).toBe(4)
-    expect(notebookFromPath('/notes/4')).toBe(4)
-    expect(notebookFromPath('/notes')).toBeNull()
+    expect(notebookFromPath('/study/4/12')).toBe(4)
+    expect(notebookFromPath('/study/4')).toBe(4)
+    expect(notebookFromPath('/study')).toBeNull()
     expect(notebookFromPath(null)).toBeNull()
   })
 })

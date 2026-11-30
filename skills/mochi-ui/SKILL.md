@@ -15,8 +15,8 @@ Tokens and primitives live in `mochi/src/index.css`. Shared React pieces live in
 
 Four pages (Today, Notes, Study, Tasks), plus Add (Ctrl/⌘ K) and Settings. Don't add a page
 for something that fits inside one of them.
-- **Today:** My Day, today's classes, today's study. Its Week view holds the timetable.
-- **Study:** decks (flashcards and quiz) and upcoming exams.
+- **Today:** the dashboard (tasks due this week, today's classes, study, month calendar with imported calendars, activity tracker). Its Week view holds the timetable.
+- **Study:** decks (flashcards and quiz) and upcoming exams. The to-do panel sits beside the player.
 - **Tasks:** Microsoft To Do-style lists, including "Let Mochi arrange".
 - **Subjects** are the one shared idea for "a class". A subject is also a list in Tasks.
 

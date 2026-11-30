@@ -1,18 +1,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight, BookOpenCheck, CalendarDays, CheckSquare, FilePlus2, House, Layers, ListPlus, NotebookText, Plus, StickyNote, Sun } from 'lucide-react'
+import { ArrowRight, BookOpenCheck, CalendarDays, CheckSquare, FilePlus2, House, Layers, ListPlus, StickyNote, Sun } from 'lucide-react'
 import useStore from '../store/useStore'
 import { notebookFromPath, parseQuickCard } from '../../shared/lib/capture'
 import { dayKey } from '../../shared/lib/studyPlanner'
-import { readLastWorkspacePath, findNotebookId, notesPath } from '../../features/notes/notesPaths'
+import { readLastWorkspacePath, findNotebookId, studyPath } from '../../features/study/studyPaths'
 
 const PLACES = [
   { label: 'Today', to: '/today', Icon: House },
   { label: 'Week', to: '/today/week', Icon: CalendarDays },
-  { label: 'Notes', to: '/notes', Icon: NotebookText },
   { label: 'Study', to: '/study', Icon: BookOpenCheck },
-  { label: 'New deck', to: '/study/new', Icon: Plus },
   { label: 'Tasks', to: '/tasks', Icon: CheckSquare },
 ]
 
@@ -52,9 +50,9 @@ function CaptureDialog({ onClose }) {
         showToast(`Added "${trimmed}" to Tasks`, () => discardTask(id))
       } })
       if (notebookId != null) {
-        list.push({ id: 'note', Icon: FilePlus2, label: 'New note', hint: trimmed, run: async () => {
+        list.push({ id: 'note', Icon: FilePlus2, label: 'New module', hint: trimmed, run: async () => {
           const id = await createNote({ title: trimmed, subjectId: notebookId })
-          navigate(notesPath(notebookId, id))
+          navigate(studyPath(notebookId, id))
         } })
       }
     }

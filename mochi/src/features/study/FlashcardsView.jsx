@@ -18,10 +18,10 @@ const shuffle = (list) => {
   return out
 }
 
-export default function FlashcardsView({ setId, data }) {
+export default function FlashcardsView({ setId, data, startEditing = false }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const topic = searchParams.get('topic') || ''
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(startEditing)
   const pool = useMemo(() => data.cards.filter((c) => !topic || c.topic === topic), [data.cards, topic])
   const due = pool.filter((c) => isDue(c))
   // Cards that are due come first and use spaced repetition. Once you're caught up,
@@ -70,7 +70,7 @@ export default function FlashcardsView({ setId, data }) {
   )
 }
 
-// Shown when a set has no flashcards yet (e.g. it was made as a quiz).
+// Shown when a module has no flashcards yet (e.g. it was made as a quiz).
 function MakeCards({ setId, data, onWrite }) {
   const addCardsToSet = useStore((s) => s.addCardsToSet)
   const [count, setCount] = useState(12)
@@ -88,9 +88,9 @@ function MakeCards({ setId, data, onWrite }) {
 
   return (
     <div className="mochi-panel flex flex-col items-center gap-3 px-6 py-12 text-center">
-      <p className="mochi-page-title m-0 text-2xl">No flashcards for this set yet</p>
+      <p className="mochi-page-title m-0 text-2xl">No flashcards yet</p>
       <p className="m-0 max-w-md text-sm" style={{ color: 'var(--mochi-text-soft)' }}>
-        {canGenerate ? 'Mochi can turn the same material into flashcards, sorted by topic.' : 'Add terms and definitions, or import them from Anki or Quizlet.'}
+        {canGenerate ? 'Mochi can turn this module’s notes and resources into flashcards, sorted by topic.' : 'Add terms and definitions, or import them from Anki or Quizlet.'}
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
         {canGenerate && (
